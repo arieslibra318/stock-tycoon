@@ -305,10 +305,40 @@ function buildCars() {
       if (CARS.some(o => o.road === road && o.dirn === dirn && Math.abs(o.s - s) < 14)) continue;
       break;
     }
-    CARS.push({ g, road, dirn, s, v: k === 'bus' ? 5 : rr(6, 9), sp: 0, len });
+    CARS.push({ g, road, dirn, s, v: k === 'bus' ? 5 : rr(6, 9), sp: 0, len, hw: k === 'bus' ? 0.77 : 0.66 });
   });
 }
 // 路口一次只讓一條路的車通過（同一條路的雙向車道互不干擾）。車子進入路口前先取得通行權，完全開出路口才釋放
+// 車身碰撞：把點 p（單位球上的方向）換到車子的座標，along＝沿行進方向、lat＝左右
+const _cd = new V3(), _cr = new V3();
+function carLocal(c, p) {
+  if (!c.pos) return null;
+  _cd.copy(p).sub(c.pos).multiplyScalar(R); _cr.crossVectors(c.pos, c.fw);
+  return { along: _cd.dot(c.fw), lat: _cd.dot(_cr) };
+}
+// p 是否在某台車的車身內（pad：人物半徑）
+function carHit(p, pad = 0.35, movingOnly = false) {
+  for (const c of CARS) { if (movingOnly && c.sp < 0.5) continue; const l = carLocal(c, p); if (l && Math.abs(l.along) < c.len / 2 + pad && Math.abs(l.lat) < c.hw + pad) return c; }
+  return null;
+}
+// 保險：人如果落在車身裡（例如被起步的車擦到），推到車身外最近的一邊
+function carPushOut(p, pad = 0.35) {
+  for (let it = 0; it < 3; it++) {
+    const c = carHit(p, pad); if (!c) return p;
+    const l = carLocal(c, p), right = new V3().crossVectors(c.pos, c.fw);
+    const pa = c.len / 2 + pad - Math.abs(l.along), pl = c.hw + pad - Math.abs(l.lat);
+    // 四個方向（前後、左右）各算出剛好離開這台車的位置，選「最近而且不會撞到別台車」的那個
+    const cand = [
+      [c.fw, Math.sign(l.along || 1) * (pa + 0.02)], [c.fw, -Math.sign(l.along || 1) * (c.len + 2 * pad - pa + 0.02)],
+      [right, Math.sign(l.lat || 1) * (pl + 0.02)], [right, -Math.sign(l.lat || 1) * (2 * c.hw + 2 * pad - pl + 0.02)],
+    ].sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
+    let best = null;
+    for (const [ax, d] of cand) { const q = p.clone().addScaledVector(ax, d / R).normalize(); if (!carHit(q, pad)) { best = q; break; } }
+    p.copy(best || p.clone().addScaledVector(cand[0][0], cand[0][1] / R).normalize());
+    if (best) return p;
+  }
+  return p;
+}
 const XR = 3.6;   // 路口衝突區半徑：車道半寬 1.75 加上車身半寬與緩衝
 const XLOCK = [{ X: PT_A, road: null, cars: new Set() }, { X: PT_B, road: null, cars: new Set() }];
 function updateCars(dt, plDir) {
@@ -316,10 +346,13 @@ function updateCars(dt, plDir) {
   for (const c of CARS) {
     const side = RIGHT[c.road] * c.dirn;
     let want = c.v;
-    const lane = slot(c.road, c.s + c.dirn * (c.len / 2 + 1.6), side, 0.9).dir;
-    const byPlayer = angDist(lane, plDir) < 1.6;
-    // 擋在車子前面：停下來按喇叭，不會穿過玩家
-    if (byPlayer) { want = 0; c.honk = (c.honk || 0) + dt; if (c.honk > 2 && c.honk - dt <= 2 && typeof sfx === 'function') sfx('horn'); } else c.honk = 0;
+    // 人擋在車頭前方：停下來；擋的是玩家就按喇叭。不會穿過人
+    const blockedBy = p => { const l = carLocal(c, p); return l && Math.abs(l.lat) < c.hw + 0.7 && l.along > c.len / 2 - 0.4 && l.along < c.len / 2 + 1.4 + c.sp * 0.6; };   // 只看車頭前方；車身旁的人本來就走不進車身
+    const byPlayer = blockedBy(plDir);
+    let byPed = false;
+    if (!byPlayer && typeof NPCS !== 'undefined') for (const n of NPCS) if (n.walk && n.dir && n.ch && n.ch.root.visible && blockedBy(n.dir)) { byPed = true; break; }
+    if (byPlayer || byPed) want = 0;
+    if (byPlayer) { c.honk = (c.honk || 0) + dt; if (c.honk > 2 && c.honk - dt <= 2 && typeof sfx === 'function') sfx('horn'); } else c.honk = 0;
     // 跟車：同車道前車的距離，煞車距離隨車速加長
     let gap = Infinity;
     for (const o of CARS) if (o !== c && o.road === c.road && o.dirn === c.dirn) {
@@ -348,7 +381,13 @@ function updateCars(dt, plDir) {
     if (step > gap - 0.2) { step = Math.max(0, gap - 0.2); c.sp = Math.min(c.sp, step / Math.max(dt, 1e-3)); }
     c.s += step * c.dirn; if (c.s > L / 2) c.s -= L; if (c.s < -L / 2) c.s += L;
     const sl = slot(c.road, c.s, side, 0.9), fwd = tangentize(roadPoint(c.road, c.s + c.dirn * 0.1).sub(roadPoint(c.road, c.s)), sl.dir);
-    placeOn(c.g, sl.dir, fwd, 0.04);
+    placeOn(c.g, sl.dir, fwd, 0.04); c.pos = sl.dir; c.fw = fwd;
+  }
+  // 車子移動完再檢查一次：玩家若被車身蓋到，推到車外（不會穿模）
+  if (typeof PL !== 'undefined' && plDir === PL.dir && carHit(PL.dir)) {
+    const before = PL.dir.clone(); carPushOut(PL.dir);
+    const q = new THREE.Quaternion().setFromUnitVectors(before, PL.dir);
+    PL.fwd.applyQuaternion(q); PL.camF.applyQuaternion(q); tangentize(PL.fwd, PL.dir); tangentize(PL.camF, PL.dir);
   }
 }
 

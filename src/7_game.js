@@ -142,11 +142,13 @@ function movePlayer(dt) {
       _q2.setFromAxisAngle(_ax, PL.speed * dt * (a ? 0.7 : 1) / R);
       const nd = pushOut(up.clone().applyQuaternion(_q2));
       if (!walkable(nd)) continue;
+      if (carHit(nd) && !carHit(PL.dir)) continue;   // 走不進車身（萬一已經卡在車裡，允許往外走）
       const q = new THREE.Quaternion().setFromUnitVectors(up.clone(), nd);
       PL.dir.copy(nd); PL.fwd.applyQuaternion(q); PL.camF.applyQuaternion(q); tangentize(PL.fwd, PL.dir); tangentize(PL.camF, PL.dir);
       break;
     }
   }
+  if (GAME.mode === 'ground' && carHit(PL.dir)) { const before = PL.dir.clone(); carPushOut(PL.dir); const q = new THREE.Quaternion().setFromUnitVectors(before, PL.dir); PL.fwd.applyQuaternion(q); PL.camF.applyQuaternion(q); tangentize(PL.fwd, PL.dir); tangentize(PL.camF, PL.dir); }
   if (mag > 0.05 && GAME.t - PL.lastDrag > 1.2 && inp.y > -0.3) { const side = PL.fwd.dot(rt); PL.camF.applyAxisAngle(up, -side * dt * 1.2); tangentize(PL.camF, up); }
 }
 function placeChar(ch, dir, fwd, h = 0) { const right = new V3().crossVectors(dir, fwd); _m.makeBasis(right, dir, fwd); _m.setPosition(dir.clone().multiplyScalar(R + h)); _m.decompose(ch.root.position, ch.root.quaternion, _s); ch.root.scale.setScalar(ch.L.scale || 1); }

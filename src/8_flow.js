@@ -804,9 +804,16 @@ function updateNPCs(dt) {
     if (n.walk) {
       const w = n.walk;
       if (!n.facing && d > 2.6 && !GAME.busy) {
-        n.wd = n.wd || 1; n.s += n.wd * w.v * (GAME.pedK || 1) * dt;
-        const lo = Math.min(w.a, w.b), hi = Math.max(w.a, w.b); if (n.s > hi) { n.s = hi; n.wd = -1; } if (n.s < lo) { n.s = lo; n.wd = 1; }
-        n.dir = slot(w.road, n.s, w.side, w.off).dir; n.fwd0 = tangentize(roadPoint(w.road, n.s + n.wd).sub(roadPoint(w.road, n.s)), n.dir); n.ch.speed = 0.3;
+        n.wd = n.wd || 1;
+        const ns = n.s + n.wd * w.v * (GAME.pedK || 1) * dt;
+        // 下一步會撞到行駛中的車：原地等車先過（停下來讓人的車，行人就先走；車身本體仍不可穿過）
+        const nx = slot(w.road, ns + n.wd * 0.3, w.side, w.off).dir;
+        if (carHit(nx, 0.3, true) || carHit(nx, 0.05)) n.ch.speed = 0;
+        else {
+          n.s = ns;
+          const lo = Math.min(w.a, w.b), hi = Math.max(w.a, w.b); if (n.s > hi) { n.s = hi; n.wd = -1; } if (n.s < lo) { n.s = lo; n.wd = 1; }
+          n.dir = slot(w.road, n.s, w.side, w.off).dir; n.fwd0 = tangentize(roadPoint(w.road, n.s + n.wd).sub(roadPoint(w.road, n.s)), n.dir); n.ch.speed = 0.3;
+        }
       } else n.ch.speed = 0;
     }
     placeChar(n.ch, n.dir, n.fwd, 0); n.ch.update(dt, GAME.t);
