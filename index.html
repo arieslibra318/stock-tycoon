@@ -875,31 +875,59 @@ function mCar(kind) {
 function buildCars() {
   const kinds = ['taxi', 'car', 'bus', 'car', 'taxi', 'car', 'car', 'taxi'];
   kinds.forEach((k, i) => {
-    const road = i % 2 ? 'M' : 'E', dirn = i % 4 < 2 ? 1 : -1;
+    const road = i % 2 ? 'M' : 'E', dirn = i % 4 < 2 ? 1 : -1, len = k === 'bus' ? 5.2 : 2.8;
     const g = mCar(k); scene.add(g);
-    CARS.push({ g, road, dirn, s: rr(-80, 80), v: k === 'bus' ? 5 : rr(6, 9), sp: 0, len: k === 'bus' ? 5.2 : 2.8 });
+    // 出生點：不在路口裡，也不和同車道的車重疊
+    let s = 0;
+    for (let t = 0; t < 60; t++) {
+      s = rr(-80, 80);
+      const p = roadPoint(road, s);
+      if (angDist(p, PT_A) < 12 || angDist(p, PT_B) < 12) continue;
+      if (CARS.some(o => o.road === road && o.dirn === dirn && Math.abs(o.s - s) < 14)) continue;
+      break;
+    }
+    CARS.push({ g, road, dirn, s, v: k === 'bus' ? 5 : rr(6, 9), sp: 0, len });
   });
 }
+// 路口一次只讓一條路的車通過（同一條路的雙向車道互不干擾）。車子進入路口前先取得通行權，完全開出路口才釋放
+const XR = 3.6;   // 路口衝突區半徑：車道半寬 1.75 加上車身半寬與緩衝
+const XLOCK = [{ X: PT_A, road: null, cars: new Set() }, { X: PT_B, road: null, cars: new Set() }];
 function updateCars(dt, plDir) {
   const L = Math.PI * 2 * R;
   for (const c of CARS) {
     const side = RIGHT[c.road] * c.dirn;
     let want = c.v;
-    const ahead = roadPoint(c.road, c.s + c.dirn * (c.len / 2 + 2.2));
     const lane = slot(c.road, c.s + c.dirn * (c.len / 2 + 1.6), side, 0.9).dir;
-    const forced = (c.force = Math.max(0, (c.force || 0) - dt)) > 0, byPlayer = angDist(lane, plDir) < 1.6;
+    const byPlayer = angDist(lane, plDir) < 1.6;
     // 擋在車子前面：停下來按喇叭，不會穿過玩家
-    if (byPlayer) { want = 0; c.honk = (c.honk || 0) + dt; if (c.honk > 2 && c.honk - dt <= 2 && angDist(lane, plDir) < 1.6 && typeof sfx === 'function') sfx('horn'); } else c.honk = 0;
-    for (const o of CARS) if (o !== c && o.road === c.road && o.dirn === c.dirn) { let ds = (o.s - c.s) * c.dirn; ds = ((ds % L) + L) % L; if (ds < c.len / 2 + o.len / 2 + 1.5) want = 0; }
-    // 路口：已經在路口裡的車先走；兩邊同時要進路口時，城中路優先，避免互等卡死
-    if (!forced) for (const X of [PT_A, PT_B]) {
-      const dNow = angDist(roadPoint(c.road, c.s), X), dAhead = angDist(ahead, X); if (dNow < 4.5 || !(dAhead < 5 && dAhead < dNow)) continue;
-      for (const o of CARS) { if (o.road === c.road) continue; const od = angDist(roadPoint(o.road, o.s), X); if (od < 4.5 || (od < dNow && c.road === 'M' && od < 6.5 && o.sp > 0.5)) want = 0; }
+    if (byPlayer) { want = 0; c.honk = (c.honk || 0) + dt; if (c.honk > 2 && c.honk - dt <= 2 && typeof sfx === 'function') sfx('horn'); } else c.honk = 0;
+    // 跟車：同車道前車的距離，煞車距離隨車速加長
+    let gap = Infinity;
+    for (const o of CARS) if (o !== c && o.road === c.road && o.dirn === c.dirn) {
+      let ds = (o.s - c.s) * c.dirn; ds = ((ds % L) + L) % L;
+      gap = Math.min(gap, ds - (c.len + o.len) / 2);
     }
-    // 保險：停太久就硬開過去
-    c.wait = want === 0 && c.sp < 0.3 && !byPlayer ? (c.wait || 0) + dt : 0; if (c.wait > 4) { c.force = 1.5; c.wait = 0; }
+    if (gap < 1.5 + c.sp * 0.6) want = 0;
+    // 路口通行權
+    const here = roadPoint(c.road, c.s), ahead = roadPoint(c.road, c.s + c.dirn * 0.5);
+    for (const lk of XLOCK) {
+      const dNow = angDist(here, lk.X), coming = angDist(ahead, lk.X) < dNow;
+      if (lk.cars.has(c)) {
+        if (!coming && dNow > XR + c.len / 2 + 0.3) { lk.cars.delete(c); if (!lk.cars.size) lk.road = null; }
+        continue;
+      }
+      if (!coming) continue;
+      const front = dNow - c.len / 2;
+      if (front < XR + 1.2 + c.sp * 0.6) {
+        if (lk.road === null || lk.road === c.road) { lk.road = c.road; lk.cars.add(c); }
+        else if (front > XR - 0.2) want = 0;   // 已經壓到路口邊就不再急煞，避免卡在路中間
+      }
+    }
     c.sp = lerp(c.sp, want, 1 - Math.exp(-dt * (want < c.sp ? 6 : 1.5)));
-    c.s += c.sp * c.dirn * dt; if (c.s > L / 2) c.s -= L; if (c.s < -L / 2) c.s += L;
+    // 保險：一步之內不准開進前車
+    let step = c.sp * dt;
+    if (step > gap - 0.2) { step = Math.max(0, gap - 0.2); c.sp = Math.min(c.sp, step / Math.max(dt, 1e-3)); }
+    c.s += step * c.dirn; if (c.s > L / 2) c.s -= L; if (c.s < -L / 2) c.s += L;
     const sl = slot(c.road, c.s, side, 0.9), fwd = tangentize(roadPoint(c.road, c.s + c.dirn * 0.1).sub(roadPoint(c.road, c.s)), sl.dir);
     placeOn(c.g, sl.dir, fwd, 0.04);
   }
