@@ -63,30 +63,30 @@ const NPCS = [
   { id: 'aunt1', name: '王媽媽', look: 'auntie1', road: 'E', s: 11.4, side: 1, off: 2.75, role: 'auntie', rel: 0.36, sit: true, day: true },
   { id: 'aunt2', name: '林阿姨', look: 'auntie2', road: 'E', s: 12.9, side: 1, off: 2.75, role: 'auntie', rel: 0.4, sit: true, day: true },
   { id: 'aunt3', name: '陳太太', look: 'auntie3', road: 'E', s: 14.4, side: 1, off: 2.75, role: 'crowd', sit: true, day: true, dry: true },
-  { id: 'kiosk', name: '報攤老闆', look: 'kiosk', road: 'E', s: 5.5, side: -1, off: 2.0, role: 'kiosk', rel: 0.3 },
-  { id: 'reporter', name: '記者小周', look: 'reporter', road: 'E', s: -11, side: -1, off: 2.6, role: 'reporter', rel: 0.75 },
-  { id: 'banker', name: '林襄理', look: 'banker', road: 'E', s: -11, side: 1, off: 2.6, role: 'banker', rel: 0.8 },
-  { id: 'engineer', name: '工程師阿哲', look: 'engineer', road: 'E', s: -28, side: 1, off: 2.6, role: 'engineer', rel: 0.85, sectors: ['電子'] },
-  { id: 'ponzi', name: '金滿堂阿龍', look: 'ponzi', road: 'E', s: -28, side: -1, off: 2.6, role: 'ponzi' },
-  { id: 'shipping', name: '航運老謝', look: 'shipping', road: 'E', s: 46, side: 1, off: 2.6, role: 'shipping', rel: 0.8, sectors: ['航運', '塑化'] },
-  { id: 'builder', name: '陳董', look: 'builder', road: 'E', s: -46, side: -1, off: 2.6, role: 'builder', rel: 0.7, sectors: ['營建', '紡織'] },
-  { id: 'boss', name: '阿財哥', look: 'boss', road: 'E', s: 28, side: 1, off: 2.6, role: 'boss' },
-  { id: 'vendor', name: '菜販阿珠', look: 'vendor', road: 'E', s: 28, side: -1, off: 2.6, role: 'auntie', rel: 0.32, day: true },
+  { id: 'kiosk', name: '報攤老闆', look: 'kiosk', road: 'E', s: 3.3, side: -1, off: 3.2, role: 'kiosk', rel: 0.3 },
+  { id: 'reporter', name: '記者小周', look: 'reporter', road: 'E', s: -11, side: -1, off: 2.8, role: 'reporter', rel: 0.75 },
+  { id: 'banker', name: '林襄理', look: 'banker', road: 'E', s: -11, side: 1, off: 2.8, role: 'banker', rel: 0.8 },
+  { id: 'engineer', name: '工程師阿哲', look: 'engineer', road: 'E', s: -28, side: 1, off: 2.8, role: 'engineer', rel: 0.85, sectors: ['電子'] },
+  { id: 'ponzi', name: '金滿堂阿龍', look: 'ponzi', road: 'E', s: -28, side: -1, off: 2.8, role: 'ponzi' },
+  { id: 'shipping', name: '航運老謝', look: 'shipping', road: 'E', s: 46, side: 1, off: 2.8, role: 'shipping', rel: 0.8, sectors: ['航運', '塑化'] },
+  { id: 'builder', name: '陳董', look: 'builder', road: 'E', s: -46, side: -1, off: 2.8, role: 'builder', rel: 0.7, sectors: ['營建', '紡織'] },
+  { id: 'boss', name: '阿財哥', look: 'boss', road: 'E', s: 28, side: 1, off: 2.8, role: 'boss' },
+  { id: 'vendor', name: '菜販阿珠', look: 'vendor', road: 'E', s: 28, side: -1, off: 2.8, role: 'auntie', rel: 0.32, day: true },
   { id: 'whale', name: '大戶阿忠', look: 'whale', road: 'E', s: 44.4, side: -1, off: 3.7, role: 'whale', rel: 0.72, night: true, appear: () => false },
   { id: 'mama', name: '居酒屋老闆娘', look: 'mama', road: 'E', s: 47.6, side: -1, off: 3.7, role: 'mama', rel: 0.6, night: true, appear: () => false },
   { id: 'monk', name: '廟公', look: 'monk', road: 'M', s: TEMPLE_S, side: 1, off: 2.8, role: 'temple' },
-  { id: 'taxi', name: '運將阿輝', look: 'taxi', road: 'M', s: 30, side: -1, off: 2.6, role: 'taxi', rel: 0.45 },
-  { id: 'phone', name: '通訊行小姐', look: 'phone', road: 'E', s: -62, side: 1, off: 2.6, role: 'phone' },
-  { id: 'landlady', name: '房東太太', look: 'landlady', road: 'E', s: 62, side: -1, off: 2.6, role: 'home' },
+  { id: 'taxi', name: '運將阿輝', look: 'taxi', road: 'M', s: 30, side: -1, off: 2.8, role: 'taxi', rel: 0.45 },
+  { id: 'phone', name: '通訊行小姐', look: 'phone', road: 'E', s: -62, side: 1, off: 2.8, role: 'phone' },
+  { id: 'landlady', name: '房東太太', look: 'landlady', road: 'E', s: 62, side: -1, off: 2.8, role: 'home' },
   { id: 'fortune', name: '算命仙', look: 'fortune', road: 'M', s: -58.5, side: 1, off: 3.2, role: 'fortune', sit: true },
-  { id: 'busker', name: '拉二胡的阿伯', look: 'busker', road: 'M', s: 66, side: -1, off: 2.35, role: 'busker', sit: true },
-  { id: 'yulan', name: '賣玉蘭花的阿嬤', look: 'yulan', road: 'E', s: 77, side: 1, off: 2.6, role: 'yulan' },
+  { id: 'busker', name: '拉二胡的阿伯', look: 'busker', road: 'M', s: 66, side: -1, off: 2.85, role: 'busker', sit: true },
+  { id: 'yulan', name: '賣玉蘭花的阿嬤', look: 'yulan', road: 'E', s: 77, side: 1, off: 2.8, role: 'yulan' },
   { id: 'shoe', name: '擦鞋阿南', look: 'shoe', road: 'E', s: -69, side: -1, off: 2.9, role: 'shoeshine', rel: 0.55, sit: true },
   { id: 'analyst', name: '陳博士', look: 'analyst', road: 'E', s: 15.9, side: 1, off: 3.0, role: 'analyst', rel: 0.7, appear: ph => ph !== 'night' && irregular('analyst', 0.4), appearP: 0.4, appearNote: '研究部分析師陳博士在證券行門口講盤' },
   { id: 'guru', name: '股市明燈', look: 'guru', road: 'M', s: -16.6, side: -1, off: 4.4, role: 'guru', rel: 0.3, appear: ph => ph !== 'night' && irregular('guru', 0.35), appearP: 0.35, appearNote: '投顧老師「股市明燈」在城中公園報明牌' },
-  { id: 'prof', name: '林教授', look: 'prof', road: 'E', s: 30.6, side: 1, off: 2.6, role: 'prof', rel: 0.8, appear: ph => ph !== 'night' && irregular('prof', 0.3), appearP: 0.3, appearNote: '大學經濟系林教授在茶藝館喝茶' },
+  { id: 'prof', name: '林教授', look: 'prof', road: 'E', s: 30.6, side: 1, off: 2.8, role: 'prof', rel: 0.8, appear: ph => ph !== 'night' && irregular('prof', 0.3), appearP: 0.3, appearNote: '大學經濟系林教授在茶藝館喝茶' },
   { id: 'driver', name: '老蔡', look: 'driver', road: 'E', s: -14.2, side: 1, off: 2.2, role: 'driver', rel: 0.8, appear: ph => ph === 'night' && irregular('driver', 0.35) },
-  { id: 'rival', name: '同期的阿昌', look: 'rival', road: 'E', s: 14, side: -1, off: 2.6, role: 'rival', day: true },
+  { id: 'rival', name: '同期的阿昌', look: 'rival', road: 'E', s: 14, side: -1, off: 2.8, role: 'rival', day: true },
   { id: 'chess', name: '下棋阿伯', look: 'chess', road: 'M', s: -13, side: -1, off: 5.6, role: 'oldhand', rel: 0.55, sit: true },
 ];
 // 行人：在比較空的街段來回走，跟他們聊天會聽到小道消息或彩蛋提示
@@ -116,16 +116,59 @@ const PL = { dir: new V3(), fwd: new V3(), camF: new V3(), speed: 0, ch: null, c
 const INPUT = { keys: {}, joy: { x: 0, y: 0, on: false } };
 function setPlayerAt(dir, face) { PL.dir.copy(dir).normalize(); const f = face ? face.clone().sub(PL.dir) : roadPoint('E', 1).sub(PL.dir); PL.fwd.copy(tangentize(f, PL.dir)); PL.camF.copy(PL.fwd); }
 const _ax = new V3(), _q2 = new THREE.Quaternion();
+const BODY = 0.23;   // 人物的半徑：碰到東西時身體和它保持的距離
+// 只檢查附近的東西；走超過 1 公尺才重新挑一次
+const NEARC = { at: null, c: [], s: [] };
+function nearby(nd) {
+  if (!NEARC.at || angDist(NEARC.at, nd) > 1) {
+    NEARC.at = (NEARC.at || new V3()).copy(nd);
+    NEARC.c = COLLIDERS.filter(c => angDist(nd, c.d) < c.r + 4); NEARC.s = SOLID.filter(s => angDist(nd, s.d) < s.r + 4);
+  }
+  return NEARC;
+}
+function pushRound(nd, d0, r) { const d = angDist(nd, d0); if (d < r && d > 1e-4) { const away = tangentize(nd.clone().sub(d0), nd); _ax.crossVectors(nd, away).normalize(); nd.applyAxisAngle(_ax, (r - d) / R); } }
 function pushOut(nd) {
-  for (const c of COLLIDERS) { const d = angDist(nd, c.d), r = c.r + 0.3; if (d < r && d > 1e-4) { const away = tangentize(nd.clone().sub(c.d), nd); _ax.crossVectors(nd, away).normalize(); nd.applyAxisAngle(_ax, (r - d) / R); } }
-  for (const s of SOLID) {   // 房子、廟：從最近的那一面推出去
-    if (s.d.dot(nd) < 1 - (s.r + 0.3) * (s.r + 0.3) / (2 * R * R)) continue;
-    _cs.copy(nd).multiplyScalar(R).applyMatrix4(s.inv); const x = s.hw + 0.3 - Math.abs(_cs.x), f = s.z1 + 0.3 - _cs.z, b = _cs.z - s.z0 + 0.3; if (x <= 0 || f <= 0 || b <= 0) continue;
+  const L = nearby(nd);
+  for (const c of L.c) pushRound(nd, c.d, c.r + BODY);
+  for (const s of L.s) {   // 房子、廟、攤車：從最近的那一面推出去
+    const g = s.prop ? BODY : 0.3; _cs.copy(nd).multiplyScalar(R).applyMatrix4(s.inv); const x = s.hw + g - Math.abs(_cs.x), f = s.z1 + g - _cs.z, b = _cs.z - s.z0 + g; if (x <= 0 || f <= 0 || b <= 0) continue;
     const k = Math.min(x, f, b); if (k === x) nd.addScaledVector(s.ax[0], Math.sign(_cs.x || 1) * x / R); else nd.addScaledVector(s.ax[2], (k === f ? f : -b) / R); nd.normalize();
   }
-  for (const n of NPCS) { if (!n.ch.root.visible) continue; const d = angDist(nd, n.dir), r = 0.65; if (d < r && d > 1e-4) { const away = tangentize(nd.clone().sub(n.dir), nd); _ax.crossVectors(nd, away).normalize(); nd.applyAxisAngle(_ax, (r - d) / R); } }
+  for (const n of NPCS) if (n.ch.root.visible) pushRound(nd, n.dir, 0.48);
   return nd.normalize();
 }
+// 走到可行走範圍的邊緣時，拉回邊緣上（沿著邊滑），而不是整個停住
+function toEdge(nd) {
+  if (walkable(nd)) return nd; let best = null, bd = 0.6;
+  const tryP = p => { const d = angDist(p, nd); if (d < bd && walkable(p)) { bd = d; best = p; } };
+  for (const k of ['E', 'M']) { const n = ROADS[k].n, a = Math.asin(clamp(nd.dot(n), -1, 1)), m = (WALK_W - 0.004) / R; if (Math.abs(a) > m && Math.abs(a) < m + 0.05) tryP(nd.clone().addScaledVector(n, Math.sin(Math.sign(a) * m) - nd.dot(n)).normalize()); }
+  for (const o of OPEN) { const d = angDist(nd, o.d); if (d > o.r && d < o.r + 1) { _ax.crossVectors(nd, o.d).normalize(); tryP(nd.clone().applyAxisAngle(_ax, (d - o.r + 0.004) / R)); } }
+  return best;
+}
+// 從 up 往 d 走 len：回傳走到的位置，走不進去就回傳 null
+function stepTo(up, d, len) {
+  _ax.crossVectors(up, d).normalize(); _q2.setFromAxisAngle(_ax, len / R); let nd = toEdge(pushOut(up.clone().applyQuaternion(_q2))); if (!nd) return null;
+  nd = pushOut(nd); return !walkable(nd) || (carHit(nd) && !carHit(up)) ? null : nd;   // 走不進車身（萬一已經卡在車裡，允許往外走）
+}
+const clearAt = p => walkable(p) && !carHit(p) && angDist(pushOut(p.clone()), p) < 0.015;
+// 前面被擋住時，在前方小範圍的格子裡找一條走得通的路（燈桿、花車、路人都繞得開）；整面牆找不到路就回傳 null
+const DG = 0.2, DX0 = -4, DX1 = 10, DY = 10;
+function findDetour(up, d) {
+  const l = new V3().crossVectors(up, d).normalize(), W = DX1 - DX0 + 1, H = DY * 2 + 1, id = (x, y) => (x - DX0) * H + y + DY, at = (x, y) => up.clone().addScaledVector(d, x * DG / R).addScaledVector(l, y * DG / R).normalize();
+  const cost = new Float32Array(W * H).fill(1e9), from = new Int16Array(W * H).fill(-1), okc = new Int8Array(W * H), done = new Uint8Array(W * H), open = [[0, 0]]; cost[id(0, 0)] = 0; okc[id(0, 0)] = 1;
+  const free = (x, y) => { const k = id(x, y); if (!okc[k]) okc[k] = clearAt(at(x, y)) ? 1 : -1; return okc[k] > 0; };
+  while (open.length) {
+    let b = 0; for (let i = 1; i < open.length; i++) if (cost[id(...open[i])] < cost[id(...open[b])]) b = i;
+    const [x, y] = open.splice(b, 1)[0], k = id(x, y); if (done[k]) continue; done[k] = 1; if (cost[k] > 19) return null;   // 要繞太遠就算了
+    if (x >= 8 || (x >= 4 && Math.abs(y) <= 1 && free(x + 1, y) && free(x + 2, y))) { const pts = []; for (let q = k; from[q] >= 0; q = from[q]) pts.unshift(at((q / H | 0) + DX0, q % H - DY)); return pts.length ? pts : null; }
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const nx = x + dx, ny = y + dy; if ((!dx && !dy) || nx < DX0 || nx > DX1 || Math.abs(ny) > DY || !free(nx, ny) || (dx && dy && (!free(x + dx, y) || !free(x, y + dy)))) continue;
+      const c = cost[k] + (dx && dy ? 1.42 : 1) + (dx < 0 ? 0.6 : 0), n = id(nx, ny); if (c < cost[n] - 1e-4) { cost[n] = c; from[n] = k; open.push([nx, ny]); }
+    }
+  }
+  return null;
+}
+const seeTo = (a, b) => { const n = Math.ceil(angDist(a, b) / 0.12); for (let i = 1; i <= n; i++) if (!clearAt(a.clone().lerp(b, i / n).normalize())) return false; return true; };
 function moveInput() {
   const k = INPUT.keys; let x = 0, y = 0;
   const manual = !!(k.KeyW || k.KeyS || k.KeyA || k.KeyD || k.ArrowUp || k.ArrowDown || k.ArrowLeft || k.ArrowRight || INPUT.joy.on), auto = autoInput(manual); if (auto) return auto;
@@ -143,19 +186,27 @@ function movePlayer(dt) {
   if (mag > 0.05) { md.normalize(); PL.fwd.lerp(md, 1 - Math.exp(-dt * 12)); tangentize(PL.fwd, up); }
   if (PL.speed > 0.05) {
     const base = mag > 0.05 ? md : PL.fwd.clone();
-    for (const a of [0, 0.7, -0.7, 1.3, -1.3]) {
-      const d = base.clone().applyAxisAngle(up, a); _ax.crossVectors(up, d).normalize();
-      _q2.setFromAxisAngle(_ax, PL.speed * dt * (a ? 0.7 : 1) / R);
-      const nd = pushOut(up.clone().applyQuaternion(_q2));
-      if (!walkable(nd)) continue;
-      if (carHit(nd) && !carHit(PL.dir)) continue;   // 走不進車身（萬一已經卡在車裡，允許往外走）
-      const q = new THREE.Quaternion().setFromUnitVectors(up.clone(), nd);
-      PL.dir.copy(nd); PL.fwd.applyQuaternion(q); PL.camF.applyQuaternion(q); tangentize(PL.fwd, PL.dir); tangentize(PL.camF, PL.dir);
-      break;
+    const len = PL.speed * dt, turn = a => base.clone().applyAxisAngle(up, a), gain = (p, d) => p ? _cs2.copy(p).sub(up).dot(d) * R / len : 0;
+    let nd = null; const push = mag > 0.05 && len > 1e-4, D = PL.det;
+    if (D && (!push || base.dot(D.f) < 0.75 || GAME.t - D.t > 2.5)) PL.det = null;
+    if (PL.det) {   // 正在繞路：朝著看得到的最遠一點走
+      while (D.p.length && angDist(up, D.p[0]) < 0.12) D.p.shift();
+      if (D.p.length > 1 && seeTo(up, D.p[1])) D.p.shift();
+      if (D.p.length) { const d = tangentize(D.p[0].clone().sub(up), up).normalize(), p = stepTo(up, d, Math.min(len, angDist(up, D.p[0]) + 0.02)); if (gain(p, d) > 0.25) nd = p; }
+      if (!nd) PL.det = null;
     }
+    if (!nd) {
+      nd = stepTo(up, base, len); const g0 = gain(nd, base);
+      if (g0 < 0.8 && push) {
+        if (GAME.t - (PL.detT || -9) > 0.2) { const pts = findDetour(up, base); if (pts) PL.det = { p: pts, f: base.clone(), t: GAME.t }; else PL.detT = GAME.t; }
+        if (g0 < 0.15 && !PL.det) for (const a of [0.7, -0.7, 1.2, -1.2]) { const p = stepTo(up, turn(a), len * 0.8); if (gain(p, base) > 0.15) { nd = p; break; } }   // 貼著牆滑
+      }
+    }
+    if (nd && mag > 0.05 && angDist(nd, up) > len * 0.5) { _cs2.copy(nd).sub(up).normalize(); if (_cs2.dot(base) < 0.97) { PL.fwd.lerp(_cs2, 1 - Math.exp(-dt * 10)); tangentize(PL.fwd, up); } }   // 繞路時面向實際走的方向
+    if (nd) { const q = new THREE.Quaternion().setFromUnitVectors(up.clone(), nd); PL.dir.copy(nd); PL.fwd.applyQuaternion(q); PL.camF.applyQuaternion(q); tangentize(PL.fwd, PL.dir); tangentize(PL.camF, PL.dir); }
   }
   if (GAME.mode === 'ground' && carHit(PL.dir)) { const before = PL.dir.clone(); carPushOut(PL.dir); const q = new THREE.Quaternion().setFromUnitVectors(before, PL.dir); PL.fwd.applyQuaternion(q); PL.camF.applyQuaternion(q); tangentize(PL.fwd, PL.dir); tangentize(PL.camF, PL.dir); }
-  if (mag > 0.05 && GAME.t - PL.lastDrag > 1.2 && inp.y > -0.3) { const side = PL.fwd.dot(rt); PL.camF.applyAxisAngle(up, -side * dt * 1.2); tangentize(PL.camF, up); }
+  if (mag > 0.05 && !PL.det && GAME.t - PL.lastDrag > 1.2 && inp.y > -0.3) { const side = PL.fwd.dot(rt); PL.camF.applyAxisAngle(up, -side * dt * 1.2); tangentize(PL.camF, up); }
 }
 function placeChar(ch, dir, fwd, h = 0) { const right = new V3().crossVectors(dir, fwd); _m.makeBasis(right, dir, fwd); _m.setPosition(dir.clone().multiplyScalar(R + h)); _m.decompose(ch.root.position, ch.root.quaternion, _s); ch.root.scale.setScalar(ch.L.scale || 1); }
 
