@@ -414,7 +414,7 @@ function buildCars() {
 // 車身碰撞：把點 p（單位球上的方向）換到車子的座標，along＝沿行進方向、lat＝左右
 const _cd = new V3(), _cr = new V3();
 function carLocal(c, p) {
-  if (!c.pos) return null;
+  if (!c.pos || c.pos.dot(p) < 0.5) return null;   // 只算同一面的車：星球背面的車投影過來會剛好重疊，看不到卻會把人推走
   _cd.copy(p).sub(c.pos).multiplyScalar(R); _cr.crossVectors(c.pos, c.fw);
   return { along: _cd.dot(c.fw), lat: _cd.dot(_cr) };
 }

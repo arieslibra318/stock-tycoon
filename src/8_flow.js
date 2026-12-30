@@ -303,7 +303,7 @@ function order(id, q, mode = 'cash') {
       hd.cost = (hd.cost * hd.q + p * q) / (hd.q + q); hd.q += q; S.cash -= unit * q * (1 + FEE); toast(`買進 ${name} ${q} 張 @${p.toFixed(2)}`);
     } else {
       if (p <= dn) return fail(`${name}跌停鎖住，掛了也賣不掉`);
-      q = Math.min(hd.q, -q); if (q < 1) return; win = p > hd.cost; gain = p / hd.cost - 1;
+      q = Math.min(hd.q, -q); if (q < 1) return tidy(); win = p > hd.cost; gain = p / hd.cost - 1;
       S.cash += unit * q * (1 - FEE - TAX); hd.q -= q; toast(`賣出 ${name} ${q} 張 @${p.toFixed(2)}`);
     }
     if (!hd.q) delete S.hold[id];
@@ -316,7 +316,7 @@ function order(id, q, mode = 'cash') {
       toast(`融資買進 ${name} ${q} 張 @${p.toFixed(2)}，借款 ${wan(unit * q * MARGIN_LOAN)}`);
     } else {
       if (p <= dn) return fail(`${name}跌停鎖住，掛了也賣不掉`);
-      q = Math.min(m.q, -q); if (q < 1) return; win = p > m.cost; gain = p / m.cost - 1;
+      q = Math.min(m.q, -q); if (q < 1) return tidy(); win = p > m.cost; gain = p / m.cost - 1;
       const repay = m.loan * q / m.q; S.cash += unit * q * (1 - FEE - TAX) - repay; m.loan -= repay; m.q -= q; toast(`融資賣出 ${name} ${q} 張 @${p.toFixed(2)}，還款 ${wan(repay)}`);
     }
     if (!m.q) delete S.mar[id];
@@ -331,7 +331,7 @@ function order(id, q, mode = 'cash') {
       toast(`融券賣出 ${name} ${q} 張 @${p.toFixed(2)}${shortNow(i) >= SHORTY ? `<br>這檔券資比 ${shortNow(i).toFixed(0)}%，空單很多，小心被軋` : ''}`);
     } else {
       if (p >= up) return fail(`${name}漲停鎖住，回補不到`);
-      q = Math.min(t.q, -q); if (q < 1) return; win = p < t.cost;
+      q = Math.min(t.q, -q); if (q < 1) return tidy(); win = p < t.cost;
       const f = q / t.q, rel = (t.margin + t.proceeds) * f; S.cash += rel - unit * q * (1 + FEE); t.margin *= 1 - f; t.proceeds *= 1 - f; t.q -= q; toast(`融券回補 ${name} ${q} 張 @${p.toFixed(2)}`);
     }
     if (!t.q) delete S.sht[id];
