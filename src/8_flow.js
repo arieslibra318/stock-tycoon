@@ -2,8 +2,8 @@
    flow：對話腳本、下單、消息本、收盤結算、號外、一天的節奏、主迴圈
    ========================================================= */
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const prices = () => MK.prices || SEASON.close[S.day - 1];
-const prevClose = () => SEASON.close[S.day - 1];
+const prices = () => MK.prices || refOf(S.day);
+const prevClose = () => refOf(S.day);   // 平盤價：一般是昨天收盤，除權息當天是參考價
 function holdValue(p = prices()) { let v = 0; STOCKS.forEach((s, i) => { const h = S.hold[s.id]; if (h) v += h.q * LOT * p[i]; }); return v; }
 function marginParts(p = prices()) {
   let mv = 0, loan = 0, sv = 0, coll = 0;
@@ -187,7 +187,7 @@ function canTradeHere() { return S.phone || (GAME.mode === 'interior' ? IN.id ==
 function openTrade(fromBroker) {
   if (GAME.busy && !fromBroker) return;
   if (!fromBroker && !canTradeHere()) { toast('要在證券行（城中證券）附近才能下單；買了大哥大就能隨時下單'); }
-  GAME.busy = true; $('trade').classList.remove('hide'); renderTrade();
+  GAME.busy = true; $('trade').classList.remove('hide'); renderTrade(); claimSouv();
 }
 let trMode = 'cash', chSel = 'idx', chRange = 'season';
 // 看盤畫面的走勢圖：大盤、個股或自己的資產；本月累積（日線）或今日分時
@@ -199,20 +199,20 @@ function chartSeries() {
     const k = live ? MK.k : TICKS;
     if (chSel === 'me') return { pts: [], base: 0, empty: '資產走勢請看「本月累積」' };
     const pts = chSel === 'idx' ? GAME.idxTicks.slice(0, k + 1) : path[i].slice(0, k + 1);
-    return { pts, base: chSel === 'idx' ? SEASON.index[d0] : SEASON.close[d0][i], labels: ['09:00', live ? fmtTime() : '13:30'], total: TICKS + 1 };
+    return { pts, base: chSel === 'idx' ? SEASON.index[d0] : refOf(S.day)[i], labels: ['09:00', live ? fmtTime() : '13:30'], total: TICKS + 1 };
   }
   let pts;
   if (chSel === 'me') { pts = []; for (let d = 0; d < S.day; d++) pts.push((S.netHist || [])[d] ?? (d === 0 ? S.dayStartNet : pts[pts.length - 1])); pts.push(netWorth()); }
   else if (chSel === 'idx') { pts = SEASON.index.slice(0, S.day); pts.push(idxOf(p)); }
   else { pts = SEASON.close.slice(0, S.day).map(c => c[i]); pts.push(p[i]); }
   const cost = chSel !== 'idx' && chSel !== 'me' ? [S.hold[chSel], S.mar[chSel], S.sht[chSel]].filter(Boolean).map(h => h.cost)[0] : null;
-  const evs = chSel === 'me' ? [] : SEASON.events.filter(e => e.day <= S.day).map(e => ({ x: e.day - 1, name: e.def.name }));
+  const evs = chSel === 'me' ? [] : SEASON.events.filter(e => e.day <= S.day).map(e => ({ x: e.day - 1, name: e.def.name })).concat(SEASON.corp.filter(c => c.i === i && c.ex <= S.day).map(c => ({ x: c.ex, name: exName(c) })));
   return { pts, base: pts[0], labels: ['月初', `第 ${S.day} 天`], total: Math.max(pts.length, 11), cost, evs };
 }
 function chartSVG() {
   const c = chartSeries();
   if (c.empty || c.pts.length < 2) return `<div class="chEmpty">${c.empty || '還沒有足夠的資料，過一天再來看'}</div>`;
-  const W = 600, H = 170, L = 8, R = 62, T = 12, B = 22, pts = c.pts;
+  const vol = chartVol(), W = 600, H = vol ? 204 : 170, L = 8, R = 62, T = 12, B = vol ? 58 : 22, pts = c.pts;
   let lo = Math.min(...pts, c.base), hi = Math.max(...pts, c.base); if (c.cost) { lo = Math.min(lo, c.cost); hi = Math.max(hi, c.cost); }
   const pad = (hi - lo) * 0.08 || hi * 0.01; lo -= pad; hi += pad;
   const X = j => L + j / (c.total - 1) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
@@ -227,6 +227,7 @@ function chartSVG() {
   g += `<text x="${W - R + 4}" y="${tagY(c.base)}" class="chT">${fmt(c.base)}</text>`;
   for (const e of c.evs || []) g += `<line x1="${X(e.x).toFixed(1)}" x2="${X(e.x).toFixed(1)}" y1="${T}" y2="${H - B}" stroke="#c8a02f" stroke-width="1" opacity=".7"><title>${e.name}</title></line><text x="${X(e.x) + 3}" y="${T + 9}" class="chE">${e.name}</text>`;
   if (c.cost) g += `<line x1="${L}" x2="${W - R}" y1="${Y(c.cost).toFixed(1)}" y2="${Y(c.cost).toFixed(1)}" stroke="#1f4f9a" stroke-dasharray="2 3" stroke-width="1.4"/><text x="${W - R + 4}" y="${tagY(c.cost)}" class="chT" fill="#1f4f9a">均價</text>`;
+  if (vol) { const mx = Math.max(...vol.map(x => x.v)) || 1, bw = Math.max(2, (W - L - R) / (c.total - 1) * 0.62); vol.forEach((x, j) => { if (!x.v) return; const h = Math.max(1, x.v / mx * 30), up = j ? pts[j] >= pts[j - 1] : true; g += `<rect x="${(X(j) - bw / 2).toFixed(1)}" y="${(H - 22 - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${up ? 'var(--up)' : 'var(--down)'}" opacity="${x.hot ? 1 : 0.42}"/>`; if (x.hot) g += `<text x="${X(j).toFixed(1)}" y="${(H - 25 - h).toFixed(1)}" class="chE" text-anchor="middle">爆量</text>`; }); }
   g += `<polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
   g += `<circle cx="${X(pts.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="4" fill="${col}"/>`;
   g += `<text x="${W - R + 4}" y="${yLast}" class="chT" fill="${col}" font-weight="700">${fmt(last)}</text>`;
@@ -247,7 +248,7 @@ function renderTrade() {
   h += `<div class="sum" style="background:#e6edf5">${intlLine()}</div>`;
   h += NARROW() && !chOpen ? '<button class="btn chToggle" data-cht>展開走勢圖 ▾</button>' : (NARROW() ? '<button class="btn chToggle" data-cht>收起走勢圖 ▴</button>' : '') + chartBox();
   h += `<div class="mtabs"><button class="tab ${trMode === 'cash' ? 'on' : ''}" data-m="cash">現股</button><button class="tab ${trMode === 'mar' ? 'on' : ''}" data-m="mar">融資（借錢買）</button><button class="tab ${trMode === 'sht' ? 'on' : ''}" data-m="sht">融券（借股票賣）</button></div>`;
-  h += qtyBar() + secBar() + ipoBox() + callBox();
+  h += qtyBar() + secBar() + callBox() + ipoBox() + corpBox();
   const head = { cash: '<th>持有</th><th>均價</th><th>損益</th>', mar: '<th>融資</th><th>均價</th><th>損益</th><th>維持率</th>', sht: '<th>融券</th><th>均價</th><th>損益</th><th>維持率</th>' }[trMode];
   h += `<div class="tw"><table class="q"><tr><th>股票</th><th>成交</th><th>漲跌</th>${head}<th></th></tr>`;
   STOCKS.forEach((s, i) => {
@@ -259,16 +260,17 @@ function renderTrade() {
     if (trMode === 'mar') { const m = S.mar[s.id]; q = m ? m.q : 0; const pl = m ? (p[i] - m.cost) * q * LOT : 0, r = m ? m.q * LOT * p[i] / m.loan : 0; cells = `<td>${q} 張</td><td>${m ? m.cost.toFixed(2) : '—'}</td><td class="${cls(pl)}">${m ? (pl >= 0 ? '+' : '') + wan(pl) : '—'}</td><td class="${m && r < 1.45 ? 'down' : ''}">${m ? Math.round(r * 100) + '%' : '—'}</td>`; labels = ['資買', '資賣', '全賣']; }
     if (trMode === 'sht') { const t = S.sht[s.id]; q = t ? t.q : 0; const pl = t ? (t.cost - p[i]) * q * LOT : 0, r = t ? (t.margin + t.proceeds) / (t.q * LOT * p[i]) : 0; cells = `<td>${q} 張</td><td>${t ? t.cost.toFixed(2) : '—'}</td><td class="${cls(pl)}">${t ? (pl >= 0 ? '+' : '') + wan(pl) : '—'}</td><td class="${t && r < 1.45 ? 'down' : ''}">${t ? Math.round(r * 100) + '%' : '—'}</td>`; labels = ['券賣', '回補', '全補']; }
     cells = labelCells(cells, trMode);
-    h += `<tr class="${chSel === s.id ? 'chOn' : ''}"><td class="chPick" data-cs="${s.id}" title="看${s.name}的走勢">${s.name}${stockTags(i)}<span class="sec">${s.sector}・${ST_NAME[s.st]}</span></td><td class="${cls(ch)}">${p[i].toFixed(p[i] < 100 ? 2 : 1)}${lim}</td><td class="${cls(ch)}">${pct(ch)}</td>${cells}
+    h += `<tr class="${chSel === s.id ? 'chOn' : ''}"><td class="chPick" data-cs="${s.id}" title="看${s.name}的走勢">${s.name}${stockTags(i)}<span class="sec">${s.sector}・${ST_NAME[s.st]}</span></td><td class="${cls(ch)}">${p[i].toFixed(p[i] < 100 ? 2 : 1)}${lim}</td><td class="${cls(ch)}">${pct(ch)}${volCell(i)}</td>${cells}
       <td><button class="qb buy" data-o="${s.id}" data-side="1" ${can ? '' : 'disabled'}>${labels[0]}${qtyLab()}</button><button class="qb sell" data-o="${s.id}" data-side="-1" ${can && q ? '' : 'disabled'}>${labels[1]}${qtyLab()}</button><button class="qb sell" data-o="${s.id}" data-side="-9" ${can && q ? '' : 'disabled'}>${labels[2]}</button></td></tr>`;
   });
+  if (!STOCKS.some((s, i) => rowShown(s, i))) h += `<tr><td colspan="8" class="noRow">${trSec === 'hot' ? '目前沒有爆量的股票' : trSec === 'sq' ? '目前沒有空單偏多的股票' : '你還沒有持股'}</td></tr>`;
   const note = {
     cash: `1 張＝1000 股。手續費 ${+(FEE * 100).toFixed(4)}%${FEE < FEE0 ? `（${RANKS[S.rank].name}優惠）` : ''}，賣出另收證券交易稅 0.3%（依現行制度簡化）。漲停時買不到、跌停時賣不掉。`,
     mar: '融資＝自備 4 成、向證券商借 6 成來買股票，每天要付利息（年息約 6.5%）。維持率＝股票市值 ÷ 借款，收盤時低於 130% 營業員會發追繳令，兩天內要補繳到 166% 或自己賣掉，否則強制「斷頭」；跌破 100% 會立刻斷頭。全額交割股不能融資融券。漲得多賺得多，跌的時候也賠得快。',
     sht: `融券＝先借股票來賣，等股價跌了再買回來（回補）賺差價，行情偏空時特別有用。要先繳 ${Math.round(SHORT_MARGIN * 10)} 成保證金，另收借券費 0.08%。維持率＝（保證金＋賣出價款）÷ 股票市值，收盤時低於 130% 會收到追繳令，兩天內沒補足就強制回補。跌停時不能放空、漲停時回補不到。`,
   }[trMode];
   const LL = limitOf(S.day);
-  h += `</table></div><p class="note"><b>今日漲跌幅限制：漲 ${Math.round(LL.up * 1000) / 10}%／跌 ${Math.round(LL.dn * 1000) / 10}%${LL.ns ? '，暫停平盤以下融券放空' : ''}</b>。${note}公司與行情皆為虛構。</p>`;
+  h += `</table></div><p class="note"><b>今日漲跌幅限制：漲 ${Math.round(LL.up * 1000) / 10}%／跌 ${Math.round(LL.dn * 1000) / 10}%${LL.ns ? '，暫停平盤以下融券放空' : ''}</b>。${note}「量」是今天成交量約為前 5 天平均的幾倍，盤中是推估值，越接近收盤越準；券資比每天收盤後公布。公司與行情皆為虛構。</p>`;
   $('trBody').innerHTML = h;
   $('trTitle').textContent = `城中證券・看盤下單　第 ${S.day} 天 ${fmtTime()}`;
   $('trBody').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { trMode = b.dataset.m; renderTrade(); });
@@ -277,6 +279,7 @@ function renderTrade() {
   if ($('chSel')) $('chSel').onchange = e => { chSel = e.target.value; renderTrade(); };
   $('trBody').querySelectorAll('[data-cht]').forEach(b => b.onclick = () => { chOpen = !chOpen; renderTrade(); });
   $('trBody').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { trSec = b.dataset.sec; renderTrade(); });
+  $('trBody').querySelectorAll('[data-corp]').forEach(b => b.onclick = () => { corpOpen = !(corpOpen === null ? !NARROW() : corpOpen); renderTrade(); });
   $('trBody').querySelectorAll('[data-sub]').forEach(b => b.onclick = () => subscribe(b.dataset.sub));
   $('trBody').querySelectorAll('[data-pay]').forEach(b => b.onclick = () => payCall(b.dataset.pay));
   $('trBody').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const sd = +b.dataset.side; order(b.dataset.o, sd === -9 ? -1e6 : qtyFor(b.dataset.o, sd, trMode), trMode); });
@@ -289,7 +292,7 @@ function order(id, q, mode = 'cash') {
   const tidy = () => { for (const k of ['hold', 'mar', 'sht']) for (const x in S[k]) if (!S[k][x].q) delete S[k][x]; };
   const fail = m => { tidy(); toast(m); sfx('bad'); };
   const fit = (q, per) => { if (q * per > S.cash) q = Math.floor(S.cash / per); return q; };
-  const buy = q > 0; let win = null;
+  const buy = q > 0; let win = null, gain = 0; const since = ((S[mode === 'cash' ? 'hold' : mode] || {})[id] || {}).since;
   if (!listedNow(i)) return fail(`${name}目前沒有在交易`);
   if (mode !== 'cash' && q > 0 && isWatch(i)) return fail(`${name}是全額交割股，不能融資融券`);
   if (mode === 'cash') {
@@ -300,7 +303,7 @@ function order(id, q, mode = 'cash') {
       hd.cost = (hd.cost * hd.q + p * q) / (hd.q + q); hd.q += q; S.cash -= unit * q * (1 + FEE); toast(`買進 ${name} ${q} 張 @${p.toFixed(2)}`);
     } else {
       if (p <= dn) return fail(`${name}跌停鎖住，掛了也賣不掉`);
-      q = Math.min(hd.q, -q); if (q < 1) return; win = p > hd.cost;
+      q = Math.min(hd.q, -q); if (q < 1) return; win = p > hd.cost; gain = p / hd.cost - 1;
       S.cash += unit * q * (1 - FEE - TAX); hd.q -= q; toast(`賣出 ${name} ${q} 張 @${p.toFixed(2)}`);
     }
     if (!hd.q) delete S.hold[id];
@@ -313,7 +316,7 @@ function order(id, q, mode = 'cash') {
       toast(`融資買進 ${name} ${q} 張 @${p.toFixed(2)}，借款 ${wan(unit * q * MARGIN_LOAN)}`);
     } else {
       if (p <= dn) return fail(`${name}跌停鎖住，掛了也賣不掉`);
-      q = Math.min(m.q, -q); if (q < 1) return; win = p > m.cost;
+      q = Math.min(m.q, -q); if (q < 1) return; win = p > m.cost; gain = p / m.cost - 1;
       const repay = m.loan * q / m.q; S.cash += unit * q * (1 - FEE - TAX) - repay; m.loan -= repay; m.q -= q; toast(`融資賣出 ${name} ${q} 張 @${p.toFixed(2)}，還款 ${wan(repay)}`);
     }
     if (!m.q) delete S.mar[id];
@@ -321,10 +324,11 @@ function order(id, q, mode = 'cash') {
     const t = S.sht[id] || (S.sht[id] = { q: 0, cost: 0, margin: 0, proceeds: 0 });
     if (q > 0) {
       if (p <= dn) return fail(`${name}跌停了，不能再放空`);
+      if (shortBan(i)) return fail(`${name}快要${exName(shortBan(i))}了，今天暫停融券賣出`);
       if (limitOf(S.day).ns && p <= prevClose()[i]) return fail('主管機關暫停平盤以下融券放空');
       q = fit(q, unit * SHORT_MARGIN); if (q < 1) return fail(`保證金不夠（融券要繳 ${Math.round(SHORT_MARGIN * 10)} 成保證金）`);
       t.cost = (t.cost * t.q + p * q) / (t.q + q); t.q += q; t.margin += unit * q * SHORT_MARGIN; t.proceeds += unit * q * (1 - FEE - TAX - SHORT_FEE); S.cash -= unit * q * SHORT_MARGIN;
-      toast(`融券賣出 ${name} ${q} 張 @${p.toFixed(2)}`);
+      toast(`融券賣出 ${name} ${q} 張 @${p.toFixed(2)}${shortNow(i) >= SHORTY ? `<br>這檔券資比 ${shortNow(i).toFixed(0)}%，空單很多，小心被軋` : ''}`);
     } else {
       if (p >= up) return fail(`${name}漲停鎖住，回補不到`);
       q = Math.min(t.q, -q); if (q < 1) return; win = p < t.cost;
@@ -332,12 +336,12 @@ function order(id, q, mode = 'cash') {
     }
     if (!t.q) delete S.sht[id];
   }
-  S.tradeDay = S.day; dexSeen(id, true); if (mode !== 'cash') S.usedMargin = true; moreOnOrder(id, mode, buy, win);
+  S.tradeDay = S.day; dexSeen(id, true); if (mode !== 'cash') S.usedMargin = true; moreOnOrder(id, mode, buy, win); if (!buy) tapeSold(id, mode, gain, since);
   tidy(); sfx('coin'); renderTrade(); refreshHUD(); saveGame();
 }
 // 收盤：下市清算、融資付利息、檢查維持率（低於 130% 先追繳，期限到了才強制平倉）
 function settleMargin() {
-  const d = S.day, p = SEASON.close[d], msgs = []; S.calls = S.calls || {};
+  const d = S.day, p = SEASON.close[d], msgs = []; S.calls = S.calls || {}; corpCover(d, p, msgs);
   if (SEASON.delist && SEASON.delist.day === d) msgs.push(delistSettle(SEASON.delist.i, p[SEASON.delist.i]));
   STOCKS.forEach((s, i) => {
     const m = S.mar[s.id];
@@ -397,6 +401,8 @@ function openHelp() {
     <ul><li>每個人的準確度不一樣，而且不會告訴你。消息本的「消息來源戰績」會記下誰說中、誰落空。</li><li>大事件爆發前幾天，相關的人會先聽到風聲（例如記者、銀行襄理）。也有人會講根本不會發生的事。</li><li>阿財哥說要「照顧」某檔股票時，通常會先拉兩天、第三天開始倒貨。</li></ul>
     <h4>3. 現股、融資、融券</h4>
     <ul><li><b>現股</b>：用自己的錢買賣，1 張＝1000 股。</li><li><b>融資</b>：自備 4 成、借 6 成買股票，每天付利息。漲了賺得多，跌了賠得快。</li><li><b>融券</b>：繳 9 成保證金，先借股票來賣，跌了再買回來賺差價。</li><li>維持率收盤低於 130% 會被強制了結（斷頭）。漲停買不到、跌停賣不掉，跌停時也不能放空。</li></ul>
+    <h4>看量、軋空、除權息</h4>
+    <ul><li><b>爆量</b>：成交量是前 5 天平均的 ${HOT} 倍以上。爆量但股價沒動，可能是主力在吃貨，接著連拉幾天；也可能是假動作。連漲之後爆量收黑，多半是在出貨。</li><li><b>軋空</b>：券資比高，代表很多人放空。空單多的股票如果突然爆量，放空的人會搶著回補，股價可能連續漲停。</li><li><b>除權息</b>：前一天收盤還持有，就能領股利，股價同時按參考價調低；漲回原來的價位叫「填息」。除權息前融券要強制回補（遊戲簡化為前 2 天）。</li><li><b>股東會</b>：前一天收盤持有至少 1 張，可以領紀念品，還會聽到公司的展望。</li></ul>
     <h4>4. 漲跌幅與政策突發事件</h4>
     <ul><li>一開始漲跌幅限制是 7%。每天都有小機率發生「制度改革」，從此放寬成 10%（改編自 2015 年）。</li><li>連續兩天大跌超過 11% 時，主管機關有機會出手：接下來 5 天跌幅縮小為 3.5%，並暫停平盤以下融券放空（改編自 2008 年金融海嘯）。</li><li>看盤畫面下方會寫今天的漲跌幅限制。</li></ul>
     <h4>5. 股票類型</h4>
@@ -406,7 +412,7 @@ function openHelp() {
     <h4>7. 事件卡與歷史小百科</h4>
     <p>每個月會從真實歷史改編的事件裡抽 5 張，隨機排列，包括 1987 黑色星期一、1979–1981 聯準會暴力升息、1995–1996 台海飛彈危機、1997 亞洲金融風暴、2023–2024 AI 浪潮等。爆發時會出現「號外」，消息本的「歷史小百科」記錄它改編自哪一段歷史。地下投資公司每個月一定會倒，別把錢放太久。</p>
     <h4>8. 身分晉升</h4>
-    <p><b>結局</b>：故事共 ${FINAL_SEASON} 個月，第 ${FINAL_SEASON} 個月（${yearOf(FINAL_SEASON)} 年）結束時，總資產 ${wan(winNet())} 以上是成功結局、低於本金 ${wan(START_CASH)} 是失敗結局，中間是普通結局。中途當上證券大亨會提早迎來成功結局，總資產跌破 ${BROKE_NET / 1e4} 萬 則提早失敗。結局之後可以繼續自由遊玩。本局共 ${FINAL_SEASON} 個月、每個月 ${DAYS} 天。</p>
+    <p><b>結局</b>：故事共 ${FINAL_SEASON} 個月，第 ${FINAL_SEASON} 個月（${yearOf(FINAL_SEASON)} 年）結束時，總資產 ${wan(winNet())} 以上是成功結局、低於本金 ${wan(START_CASH)} 是失敗結局，中間是普通結局。中途當上證券大亨會提早迎來成功結局，總資產跌破 ${BROKE_NET / 1e4} 萬 則提早失敗。結局之後可以繼續自由遊玩。本局共 ${FINAL_SEASON} 個月、每個月 ${DAYS} 個交易日（週末和假日直接跳過，只有颱風假會休市）。</p>
     <p>${RANKS.map(r => `${r.name}（${wan(r.min)}）`).join(' → ')}。大哥大一支 ${wan(PHONE_PRICE)}，買了以後在哪裡都能下單。</p>
     <h4>挑戰、對手與特權</h4>
     <ul><li><b>消息戰績</b>：同一個人的消息驗證滿 5 次，消息本和他頭上的名字會標出「可信 ◎」或「反指標 ✕」，戰績跨月累積。</li>
@@ -607,7 +613,7 @@ function showSummary() {
       <p style="margin:6px 0;font-size:14px">今天走了 <b>${Math.floor(S.stepsDay || 0).toLocaleString('zh-TW')}</b> 步。</p>
       <p style="margin:6px 0;font-size:14px">今日強勢：${moves.slice(0, 3).map(([s, x]) => `<b class="${cls(x)}">${s.name} ${pct(x)}</b>`).join('、')}</p>
       <p style="margin:6px 0;font-size:14px">今日弱勢：${moves.slice(-3).reverse().map(([s, x]) => `<b class="${cls(x)}">${s.name} ${pct(x)}</b>`).join('、')}</p>
-      ${(GAME.marginMsgs || []).map(m => `<p style="margin:6px 0;font-size:14px" class="down">⚠ ${m}</p>`).join('')}
+      ${tapeLine(d)}${(GAME.marginMsgs || []).map(m => `<p style="margin:6px 0;font-size:14px" class="down">⚠ ${m}</p>`).join('')}
       ${rivalLine(d)}${ok + no ? `<p style="margin:6px 0;font-size:14px">今天驗證的消息：應驗 ${ok} 則、落空 ${no} 則（消息本裡看得到是誰說的）</p>` : ''}
       <p class="note">下午到晚上可以繼續打聽明天的消息。</p>
       <div style="display:flex;justify-content:flex-end"><button class="btn pri" id="sumOk">繼續</button></div>`;
@@ -655,7 +661,7 @@ async function endDay() {
   checkRank(); bondDecay(); moreDayEnd();
   if (!S.ended && netWorth() < BROKE_NET) await playEnding('broke');
   else if (!S.ended && S.rank === RANKS.length - 1) await playEnding('tycoon');
-  S.day++; GAME.dayPath = null; S.stepsDay = 0; ipoDraw();
+  S.day++; GAME.dayPath = null; S.stepsDay = 0; ipoDraw(); if (S.day <= DAYS) corpMorning();
   if (S.day > DAYS) { if (!S.ended && S.season >= FINAL_SEASON) await playEnding(endingKind(netWorth())); await seasonEnd(); }
   if (S.day === 1) S.netHist = [];
   TIME.min = 6 * 60; lastPhase = 'pre'; MK.prices = null; S.dayStartNet = netWorth();

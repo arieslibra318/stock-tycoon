@@ -99,8 +99,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tab{border:2px solid var(--ink);background:#fff;border-radius:8px;padding:4px 12px;font-size:14px}
 .tab.on{background:var(--ink);color:var(--paper)}
 table.q{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-table.q th{font-size:12px;color:var(--ink-soft);text-align:right;font-weight:400;padding:4px 6px;border-bottom:2px solid var(--ink)}
+table.q th{white-space:nowrap;font-size:12px;color:var(--ink-soft);text-align:right;font-weight:400;padding:4px 6px;border-bottom:2px solid var(--ink)}
 table.q th:first-child,table.q td:first-child{text-align:left}
+table.q td:first-child{white-space:normal}
 table.q td{padding:7px 6px;border-bottom:1.5px dashed #d8c9a8;text-align:right;white-space:nowrap}
 table.q td .sec{display:block;font-size:11px;color:var(--ink-soft)}
 .tw{overflow-x:auto}
@@ -167,10 +168,10 @@ table.q td .sec{display:block;font-size:11px;color:var(--ink-soft)}
   #trBody .tw{overflow:visible}
   #trBody table.q,#trBody table.q tbody{display:block}
   #trBody table.q tr:first-child{display:none}
-  #trBody table.q tr{display:grid;grid-template-columns:1fr auto auto;gap:3px 12px;align-items:center;padding:9px 2px;border-bottom:1.5px dashed #d8c9a8}
+  #trBody table.q tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px 12px;align-items:center;padding:9px 2px;border-bottom:1.5px dashed #d8c9a8}
   #trBody table.q tr.chOn{background:#fff3cf}
   #trBody table.q td{border:0;padding:0}
-  #trBody table.q td:first-child{text-align:left;font-size:15px}
+  #trBody table.q td:first-child{text-align:left;font-size:15px;white-space:normal}
   #trBody table.q td[data-l]{font-size:12px;color:var(--ink-soft);text-align:left}
   #trBody table.q td[data-l]::before{content:attr(data-l) " ";font-size:11px;opacity:.8}
   #trBody table.q td:last-child{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
@@ -182,6 +183,12 @@ table.q td .sec{display:block;font-size:11px;color:var(--ink-soft)}
 #mini.touch{bottom:auto;top:calc(120px + env(safe-area-inset-top,0px));width:104px;height:104px}
 .tagN,.tagW{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;font-size:11px;color:#fff;vertical-align:1px}
 .tagN{background:#d7263d}.tagW{background:#555}
+.tagV,.tagQ,.tagD{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;font-size:11px;vertical-align:1px;color:#fff;white-space:nowrap}
+.tagV{background:#b4530a}.tagQ{background:#5b3f8c}.tagD{background:#1f6f63}
+.vr{white-space:nowrap}table.q td .vr.hot{color:#b4530a;font-weight:700}table.q td .vr.sq{color:#5b3f8c;font-weight:700}
+.corpBox{display:flex;flex-direction:column;gap:6px;background:#e4f0ea;line-height:1.6}.corpBox .btn{font-size:13px;padding:3px 10px;align-self:flex-start}
+table.q td.noRow{text-align:center;padding:18px 8px;color:var(--ink-soft)}
+.souv{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin-bottom:10px}.souv span{background:#f6ecd2;border:1px solid #d9c79c;border-radius:8px;padding:6px 8px;display:flex;flex-direction:column}.souv small{color:var(--ink-soft)}
 .secBar .tab{padding:2px 8px}
 .ipoBox,.callBox{display:flex;flex-direction:column;gap:6px}
 .callBox{background:#fbe1e1}
@@ -535,7 +542,7 @@ function windowAt(glow, w, h, x, y, z, ry = 0) { glow.box(w, h, 0.04, WINGLOW, x
 
 function mTemple(s = 1) {
   const gb = new GB(), gl = new GB();
-  gb.box(5 * s, 0.35, 4 * s, K.conc, 0, 0.17, 0);
+  gb.box(5 * s, 0.75, 4 * s, K.conc, 0, -0.03, 0);
   gb.box(4.2 * s, 2.0 * s, 3 * s, K.tRed, 0, 0.35 + s, 0);
   gb.box(1.3 * s, 1.5 * s, 0.1, K.woodD, 0, 0.35 + 0.75 * s, 1.5 * s + 0.02);
   for (const x of [-1.7, -0.75, 0.75, 1.7]) gb.cyl(0.13 * s, 0.13 * s, 2 * s, K.tRed, x * s, 0.35 + s, 1.72 * s, 10);
@@ -600,6 +607,11 @@ const COLLIDERS = [];
 // 實心的方塊（房子、廟、銅像底座）：人走不進去，鏡頭也不能鑽進去。CROWNS 是樹冠，CAMBOX 是廟的屋頂，都只擋鏡頭
 const SOLID = [], CAMBOX = [], CROWNS = [], TEMPLE_S = 14.2;
 function addSolid(m, b) { const x = new V3(), y = new V3(), z = new V3(); m.extractBasis(x, y, z); const o = new V3().setFromMatrixPosition(m), s = Object.assign({ inv: new THREE.Matrix4().copy(m).invert(), ax: [x, y, z], y1: 9, cam: b.z1 }, b); s.c = o.clone().addScaledVector(y, s.y1 / 2).addScaledVector(z, (s.z0 + s.cam) / 2); s.e = [s.hw, s.y1 / 2, (s.cam - s.z0) / 2]; s.d = o.clone().normalize(); s.r = Math.hypot(s.hw, Math.max(-s.z0, s.cam)) + 0.5; return s; }
+// 街道物件（攤車、電話亭、長椅…）：貼著外形的小方塊，只擋人、不擋鏡頭
+function propBox(m, hw, hd, x = 0, z = 0, ry = 0) { SOLID.push(addSolid(m.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)), { hw, z0: -hd, z1: hd, y1: 1.2, nocam: true, prop: true })); }
+// 這個位置有沒有東西擋著（pad＝預留的距離）
+const _so = new V3();
+function solidAt(d, pad, noProp) { return SOLID.some(s => { if (noProp && s.prop || s.d.dot(d) < 0.9) return false; _so.copy(d).multiplyScalar(R).applyMatrix4(s.inv); return Math.abs(_so.x) < s.hw + pad && _so.z < s.z1 + pad && _so.z > s.z0 - pad; }); }
 // 兩個方塊有沒有疊到（分離軸定理）
 function solidHit(A, B) {
   const t = B.c.clone().sub(A.c), axes = [...A.ax, ...B.ax]; for (const a of A.ax) for (const b of B.ax) { const x = a.clone().cross(b); if (x.lengthSq() > 1e-5) axes.push(x.normalize()); }
@@ -609,7 +621,7 @@ const shopSolid = (road, s, side, w, fl, d) => { const sl = slot(road, s, side, 
 // 轉角的房子縮短深度，不要插進另一條路的房子裡（房子正面的位置不變）
 function fitDepth(road, s, side, w, fl) {
   const inner = Math.min(Math.abs(s), Math.PI * R - Math.abs(s)) - w / 2; let d = road === 'E' && inner < OFF + D + 0.4 ? 4.2 : D;
-  for (; d > 1.9; d -= 0.2) { const b = shopSolid(road, s, side, w + 0.1, fl, d + 0.1); if (!SOLID.some(o => !(o.road === road && o.side === side) && o.d.dot(b.d) > 0.75 && solidHit(o, b))) break; }
+  for (; d > 1.9; d -= 0.2) { const b = shopSolid(road, s, side, w + 0.1, fl, d + 0.1); if (!SOLID.some(o => !o.prop && !(o.road === road && o.side === side) && o.d.dot(b.d) > 0.75 && solidHit(o, b))) break; }
   return d;
 }
 const LAMPS = [], HANGS = [];   // HANGS：直立招牌的位置，鏡頭要閃開
@@ -672,15 +684,17 @@ function mScooter(gb, x, z, col) {
   gb.box(0.5, 0.04, 0.04, 0x333333, x, 0.8, z + 0.34); gb.sph(0.06, 0xfff2b0, x, 0.68, z + 0.42, 1, 1, 0.6, 6);
   for (const zz of [0.34, -0.32]) gb.cyl(0.15, 0.15, 0.09, 0x222222, x, 0.15, z + zz, 10, 0, 0, Math.PI / 2);
 }
+// 地面是球面，房子是平的：離房子中心越遠，地面就越低。地板、機車、柱腳都要跟著往下
+const sag = (x, z) => (x * x + z * z) / (2 * R);
 function mShop(w, fl, o = {}) {
   const D = o.d || DEPTH, sc = [], gb = new GB(), gl = new GB(), tile = o.tile || TILES[rnd() * TILES.length | 0];
-  gb.box(w, FLH, D - 1.5, 0x7d756b, 0, FLH / 2, -0.75);
+  gb.box(w, FLH + 1, D - 1.5, 0x7d756b, 0, FLH / 2 - 0.5, -0.75);
   if (o.open === true || (o.open !== false && rnd() < 0.6)) { gl.box(w * 0.82, FLH * 0.72, 0.05, 0xfff0d0, 0, 1.15, D / 2 - 1.48); for (let i = 0; i < 4; i++) gb.box(rr(0.4, 0.8), rr(0.3, 0.9), 0.5, [0xd7263d, 0xf2c14e, 0x2b7f86, 0xffffff][i], -w / 3 + i * w / 5, 0.35, D / 2 - 1.9); }
   else { gb.box(w * 0.86, FLH * 0.86, 0.06, 0xa9adb0, 0, FLH * 0.43, D / 2 - 1.47); for (let k = 0; k < 6; k++) gb.box(w * 0.86, 0.03, 0.08, 0x888c8f, 0, 0.3 + k * 0.32, D / 2 - 1.45); }
   gb.box(w, 0.22, 1.5, tile, 0, FLH - 0.11, D / 2 - 0.75);
-  for (const s of [-1, 1]) gb.box(0.42, FLH, 0.42, tile, s * (w / 2 - 0.21), FLH / 2, D / 2 - 0.21);
-  gb.box(w, 0.06, 1.5, 0xb85c4a, 0, 0.03, D / 2 - 0.75);   // 騎樓地磚
-  if (rnd() < 0.6) { const n = 1 + (rnd() * Math.min(3, w / 1.4) | 0); for (let k = 0; k < n; k++) { const x = -w / 2 + 0.8 + k * ((w - 1.6) / Math.max(1, n - 1 || 1)); mScooter(gb, x, D / 2 - 1.15, SCOOTER_COL[rnd() * SCOOTER_COL.length | 0]); sc.push(x); } }
+  for (const s of [-1, 1]) gb.box(0.42, FLH + 1, 0.42, tile, s * (w / 2 - 0.21), FLH / 2 - 0.5, D / 2 - 0.21);
+  { const n = Math.ceil(w / 1.2), t = w / n, z = D / 2 - 0.75; for (let i = 0; i < n; i++) { const x = -w / 2 + (i + 0.5) * t; gb.box(t + 0.02, 0.06, 1.5, 0xb85c4a, x, 0.05 - sag(x, z), z, 0, z / R, -x / R); } }   // 騎樓地磚：分段順著地面彎
+  if (rnd() < 0.6) { const n = 1 + (rnd() * Math.min(3, w / 1.4) | 0); for (let k = 0; k < n; k++) { const x = -w / 2 + 0.8 + k * ((w - 1.6) / Math.max(1, n - 1 || 1)); const sb = new GB(); mScooter(sb, x, D / 2 - 1.15, SCOOTER_COL[rnd() * SCOOTER_COL.length | 0]); gb.merge(sb, new THREE.Matrix4().makeTranslation(0, 0.08 - sag(x, D / 2 - 1.15), 0)); sc.push(x); } }
   for (let f = 1; f < fl; f++) {
     const y0 = f * FLH;
     gb.box(w, FLH, D, tile, 0, y0 + FLH / 2, 0);
@@ -712,7 +726,7 @@ function placeBuilding(road, s, side, w, fl, o = {}) {
   if (o.hsign) addSignQuad(m, 0, FLH + 0.42, D / 2 + 0.08, Math.min(w * 0.92, 7.6), Math.min(w * 0.92, 7.6) / 4, 0, signCell(o.hsign, sc[0], sc[1], false, o.hsub));
   if (o.hsign && rnd() < 0.55) { const sw = Math.min(w * 0.92, 7.6) + 0.14, sh = sw / 4 + 0.14, nc = NEON_COL[rnd() * NEON_COL.length | 0], ng = new GB(), y = FLH + 0.42, z = D / 2 + 0.12; ng.box(sw, 0.05, 0.05, nc, 0, y + sh / 2, z); ng.box(sw, 0.05, 0.05, nc, 0, y - sh / 2, z); ng.box(0.05, sh, 0.05, nc, -sw / 2, y, z); ng.box(0.05, sh, 0.05, nc, sw / 2, y, z); NEONGB.merge(ng, m); }
   if (o.vsign !== false && fl >= 3) verticalSign(m, (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.3), FLH + 1.75, D / 2 + 0.5, o.vsign || SHOP_TXT[rnd() * SHOP_TXT.length | 0], sc[0], sc[1]);
-  for (const sx of [-1, 1]) COLLIDERS.push({ d: localToDir(m, sx * (w / 2 - 0.21), D / 2 - 0.21), r: 0.32 });
+  for (const sx of [-1, 1]) COLLIDERS.push({ d: localToDir(m, sx * (w / 2 - 0.21), D / 2 - 0.21), r: 0.2 });
   // 停在騎樓的機車：車頭、車尾各一個圓，人和東西都不會再穿過去
   for (const x of b.sc || []) for (const z of [0.22, -0.2]) { const d = localToDir(m, x, D / 2 - 1.15 + z); COLLIDERS.push({ d, r: 0.17 }); }
   SOLID.push(shopSolid(road, s, side, w, fl, D));
@@ -750,6 +764,33 @@ const WALK_IN = ROAD_W, WALK_OUT = 3.06, WALK_H = 0.1, ASPH_H = 0.02;
 const latOf = (p, rd) => Math.asin(clamp(p.dot(ROADS[rd].n), -1, 1)) * R;
 const isWalkway = p => { const a = Math.abs(latOf(p, 'E')), b = Math.abs(latOf(p, 'M')); return (a > WALK_IN && a < WALK_OUT && b > ROAD_W + 0.3) || (b > WALK_IN && b < WALK_OUT && a > ROAD_W + 0.3); };
 // 腳下的地面高度：馬路、人行道、騎樓各不相同，人和東西都站在這個高度上
+/* ---------- 走不過去的地方要看得出來：可行走範圍的邊緣如果沒有房子擋著，就補上圍牆、花台、樹籬或石欄杆 ---------- */
+function buildEdges() {
+  const r = mulberry32(4410), GR = [0x3f7a45, 0x5e9a52, 0x4e8a4a], PO = [0xd7263d, 0x2b7f86, 0xf2c14e, 0xe8789a, 0xf4efe4], L = 0.5; let k = 0;
+  const kinds = {
+    wall(gb) { gb.box(L + 0.04, 1.5, 0.16, 0xcdc3ae, 0, 0.7, 0); gb.box(L + 0.05, 0.08, 0.26, 0x8d877a, 0, 1.48, 0); gb.box(L + 0.05, 0.3, 0.2, 0x9d9382, 0, 0.1, 0); if (k % 5 === 0) gb.box(0.2, 1.62, 0.26, 0xb5ab96, 0, 0.75, 0); else if (r() < 0.3) gb.box(0.3, 0.42, 0.02, PO[r() * 5 | 0], 0, 0.86, 0.09, 0, 0, (r() - 0.5) * 0.12); },
+    planter(gb) { gb.box(L + 0.05, 0.5, 0.36, 0xb5654a, 0, 0.2, 0); gb.box(L + 0.06, 0.07, 0.44, 0xe0d6c2, 0, 0.47, 0); gb.sph(0.27, GR[k % 3], (r() - 0.5) * 0.1, 0.66, 0, 1.15, 0.9 + r() * 0.35, 0.75, 8); if (r() < 0.45) gb.sph(0.06, PO[r() * 4 | 0], (r() - 0.5) * 0.3, 0.86, 0.12, 1, 1, 1, 6); },
+    hedge(gb) { gb.box(L + 0.05, 0.22, 0.4, 0x8d877a, 0, 0.04, 0); gb.sph(0.36, GR[k % 3], 0, 0.45, 0, 1.0, 1.15 + r() * 0.2, 0.7, 8); },
+    rail(gb) { gb.box(L + 0.05, 0.16, 0.26, 0xb9b3a6, 0, 0.06, 0); gb.box(L + 0.05, 0.1, 0.12, 0xd8d2c4, 0, 0.82, 0); gb.box(L + 0.05, 0.07, 0.09, 0xc8402f, 0, 0.48, 0); if (k % 2 === 0) { gb.box(0.15, 1.0, 0.15, 0xd8d2c4, 0, 0.5, 0); gb.sph(0.09, 0xd8d2c4, 0, 1.05, 0, 1, 1, 1, 8); } } };
+  const put = (kind, d, fwd) => { const gb = new GB(); kinds[kind](gb); k++; const f = tangentize(fwd.clone(), d), x = new V3().crossVectors(d, f); CITY.merge(gb, matFrom(d, f, 0));
+    if ([[0, 0], [0.4, 0], [-0.4, 0], [0, -0.35], [0.3, -0.3], [-0.3, -0.3]].some(([u, v]) => walkable(d.clone().addScaledVector(x, u / R).addScaledVector(f, v / R).normalize()))) COLLIDERS.push({ d, r: 0.16 }); };   // 圍籬的轉角伸進另一塊可走範圍時，也要擋人
+  // 沿街兩側
+  const N = Math.round(2 * Math.PI * R / L), dist = (road, p) => Math.asin(Math.min(1, Math.abs(p.dot(ROADS[road].n)))) * R;
+  for (const [road, other] of [['E', 'M'], ['M', 'E']]) for (const side of [-1, 1]) for (let i = 0; i < N; i++) {
+    const s = (i + 0.5) * 2 * Math.PI * R / N - Math.PI * R, q = slot(road, s, side, WALK_W).dir; if (dist(other, q) < WALK_W || OPEN.some(o => angDist(q, o.d) < o.r)) continue;
+    const e = slot(road, s, side, WALK_W + 0.5); if (solidAt(e.dir, 0.1, true)) continue;
+    put(Math.min(Math.abs(s), Math.PI * R - Math.abs(s)) < 9.5 ? 'planter' : 'wall', e.dir, e.fwd);
+  }
+  // 路口廣場、廟埕、公園、銅像的外圈
+  OPEN.forEach((o, j) => {
+    const t = tangentize(Math.abs(o.d.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), o.d), n = Math.round(2 * Math.PI * o.r / L);
+    for (let i = 0; i < n; i++) {
+      const u = t.clone().applyAxisAngle(o.d, i / n * 2 * Math.PI), at = x => o.d.clone().multiplyScalar(Math.cos(x / R)).addScaledVector(u, Math.sin(x / R)).normalize(), q = at(o.r), e = at(o.r + 0.5);
+      if (roadDist(q) < WALK_W || OPEN.some(p => p !== o && angDist(q, p.d) < p.r) || solidAt(e, 0.1, true)) continue;
+      put(j === 2 ? 'rail' : j === 3 ? 'hedge' : 'planter', e, u.negate());
+    }
+  });
+}
 function groundH(p) { const d = roadDist(p); return d < ROAD_W ? ASPH_H + 0.005 : isWalkway(p) ? WALK_H : d < 4.65 ? 0.05 : 0; }
 function raisedWalk(road, side) {
   const N = 520, other = road === 'E' ? 'M' : 'E', at = (i, w, h) => { const a = i / N * Math.PI * 2, r = ROADS[road]; return r.u.clone().multiplyScalar(Math.cos(a)).addScaledVector(r.v, Math.sin(a)).addScaledVector(r.n, side * w / R).normalize().multiplyScalar(R + h); };
@@ -820,7 +861,7 @@ function foodCart(sl, night) {
   gb.cyl(0.29, 0.31, 0.05, 0xdbbd85, -0.2, 1.41, 0, 14); gb.box(0.1, 0.04, 0.3, 0x9b6a45, -0.2, 1.45, 0);
   for (let k = 0; k < 4; k++) gb.cyl(0.13, 0.08, 0.07, k % 2 ? 0xffffff : 0xdce8ee, 0.35 + (k % 2) * 0.3, 1.0 + (k > 1 ? 0.06 : 0), 0.18, 10);
   gb.cyl(0.07, 0.07, 0.2, 0xc8402f, 0.7, 1.06, -0.2, 8); gb.cyl(0.05, 0.06, 0.24, 0x3a2a22, 0.5, 1.08, -0.25, 8);
-  CITY.merge(gb, m); CITYGL.merge(gl, m); COLLIDERS.push({ d: sl.dir, r: 0.95 });
+  CITY.merge(gb, m); CITYGL.merge(gl, m); propBox(m, 0.92, 0.55);
 }
 let BOARD = null;
 function buildCity() {
@@ -829,7 +870,8 @@ function buildCity() {
   const P = (id, name, road, s, side, w, fl, o) => { used.push({ road, side, a: s - w / 2 - 0.3, b: s + w / 2 + 0.3 }); const p = place(id, name, road, s, side, w, fl, o); PLACE_BY[id] = p; return p; };
   // ---- 主要場所 ----
   const hz = P('broker', '城中證券', 'E', 11, 1, 9, 5, { hsign: '城中證券', hsub: '股票・期貨・代客操作', signCol: ['#c8402f', '#ffe8a8'], vsign: '證券', tile: 0xe9e1d2, open: true });
-  P('bank', '寶島銀行', 'E', -11, 1, 8, 4, { hsign: '寶島銀行', signCol: ['#1f4f9a', '#ffffff'], vsign: false, tile: 0xb9b6ae, open: true, custom: (w, fl) => { const b = mShop(w, fl, { tile: 0xb9b6ae, open: true }); for (let i = 0; i < 4; i++) b.gb.cyl(0.32, 0.36, FLH * 2, 0xe8e4da, -w / 2 + 0.9 + i * (w - 1.8) / 3, FLH, D / 2 + 0.3, 12); return b; } });
+  P('bank', '寶島銀行', 'E', -11, 1, 8, 4, { hsign: '寶島銀行', signCol: ['#1f4f9a', '#ffffff'], vsign: false, tile: 0xb9b6ae, open: true, custom: (w, fl) => { const b = mShop(w, fl, { tile: 0xb9b6ae, open: true }); for (let i = 0; i < 4; i++) b.gb.cyl(0.32, 0.36, FLH * 2 + 0.8, 0xe8e4da, -w / 2 + 0.9 + i * (w - 1.8) / 3, FLH - 0.4, D / 2 + 0.3, 12); return b; } });
+  for (let i = 0; i < 4; i++) COLLIDERS.push({ d: localToDir(PLACE_BY.bank.m, -3.1 + i * 6.2 / 3, D / 2 + 0.3), r: 0.33 });
   P('paper', '城中日報社', 'E', -11, -1, 7, 4, { hsign: '城中日報', hsub: '每日新聞・號外', signCol: ['#ffffff', '#2b2622'], vsign: '日報', tile: 0xd8d2c0 });
   P('tea', '清香茶藝館', 'E', 28, 1, 5, 3, { hsign: '清香茶藝館', signCol: ['#5a3b22', '#f2d9a0'], vsign: '茶藝', tile: 0x8f6b48 });
   P('market', '城中市場', 'E', 28, -1, 10, 2, { hsign: '城中市場', signCol: ['#1d6b52', '#fff3d6'], vsign: false, open: true });
@@ -849,31 +891,31 @@ function buildCity() {
     gb.cyl(0.5, 0.8, 3.2, 0x6e5a48, 0, 1.6, -1, 10); for (let i = 0; i < 10; i++) { const a = rnd() * 6.28, r2 = rr(0, 2.4), q = rr(1.3, 1.8), y = rr(3.0, 3.7) + 0.8, x = Math.cos(a) * r2, z = -1 + Math.sin(a) * r2; gb.sph(q, [0x3f7a45, 0x5e9a52, 0x4e8a4a][i % 3], x, y, z, 1.1, 0.6, 1.1, 8); CROWNS.push({ c: new V3(x, y, z).applyMatrix4(m), up: sl.dir, r: q * 1.1 + 0.15, h: q * 0.6 + 0.12 }); }
     for (const [x, z, ry] of [[-2.8, 1.5, 0.4], [2.8, 1.5, -0.4], [0, 3.2, 0]]) { gb.box(1.8, 0.12, 0.5, 0x9b6a45, x, 0.5, z, ry); gb.box(0.1, 0.5, 0.4, 0x555555, x - 0.7, 0.25, z, ry); gb.box(0.1, 0.5, 0.4, 0x555555, x + 0.7, 0.25, z, ry); }
     gb.merge(mLamp(gl), new THREE.Matrix4().makeTranslation(3.6, 0, -1)); gb.merge(mLamp(gl), new THREE.Matrix4().makeTranslation(-3.6, 0, -1));
-    CITY.merge(gb, m); CITYGL.merge(gl, m); COLLIDERS.push({ d: localToDir(m, 0, -1), r: 0.9 }); SOLID.push(addSolid(m, { hw: 0.75, z0: -1.75, z1: -0.25, y1: 3.4 }));
+    CITY.merge(gb, m); CITYGL.merge(gl, m); SOLID.push(addSolid(m, { hw: 0.65, z0: -1.65, z1: -0.35, y1: 3.4 })); for (const [x, z, ry] of [[-2.8, 1.5, 0.4], [2.8, 1.5, -0.4], [0, 3.2, 0]]) propBox(m, 0.9, 0.25, x, z, ry); for (const x of [-3.6, 3.6]) COLLIDERS.push({ d: localToDir(m, x, -1), r: 0.1 });
     const p = { id: 'park', name: '城中公園', road: 'M', s: -13, side: -1, front: sl.dir }; PLACES.push(p); PLACE_BY.park = p; }
   // 證券行的報價看板
   BOARD = makeBoard(); { const m = hz.m.clone().multiply(new THREE.Matrix4().makeTranslation(0, FLH * 2 + 0.95, D / 2 + 0.5)); m.decompose(BOARD.mesh.position, BOARD.mesh.quaternion, _s); scene.add(BOARD.mesh); }
   // 證券行前的板凳
   for (let i = 0; i < 6; i++) { const sl = slot('E', 7.6 + i * 1.5, 1, 2.6), gb = new GB(); gb.cyl(0.22, 0.24, 0.42, [0xd7263d, 0x2b7f86, 0xf2c14e][i % 3], 0, 0.21, 0, 10); CITY.merge(gb, matFrom(sl.dir, sl.fwd, 0)); COLLIDERS.push({ d: sl.dir, r: 0.24 }); }
   // 報攤
-  { const sl = slot('E', 5.5, -1, 3.0), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(2.2, 1.0, 1.2, 0x2b7f86, 0, 0.5, 0); gb.box(2.4, 0.08, 1.6, 0xc8402f, 0, 2.2, 0.15); gb.box(0.08, 1.2, 0.08, 0x555555, -1.1, 1.6, 0.8); gb.box(0.08, 1.2, 0.08, 0x555555, 1.1, 1.6, 0.8); for (let k = 0; k < 8; k++) gb.box(0.4, 0.04, 0.3, [0xffffff, 0xf2e6c8, 0xe8789a][k % 3], -0.85 + k * 0.24, 1.03, 0.2 - (k % 2) * 0.2); CITY.merge(gb, m); COLLIDERS.push({ d: sl.dir, r: 1.0 }); addSignQuad(m, 0, 1.75, 0.62, 2.2, 0.55, 0, signCell('書報攤', '#2b2622', '#ffb000', false)); const p = { id: 'kiosk', name: '書報攤', road: 'E', s: 5.5, side: -1, front: slot('E', 5.5, -1, 1.9).dir }; PLACES.push(p); PLACE_BY.kiosk = p; }
+  { const sl = slot('E', 5.5, -1, 3.0), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(2.2, 1.0, 1.2, 0x2b7f86, 0, 0.5, 0); gb.box(2.4, 0.08, 1.6, 0xc8402f, 0, 2.2, 0.15); gb.box(0.08, 1.2, 0.08, 0x555555, -1.1, 1.6, 0.8); gb.box(0.08, 1.2, 0.08, 0x555555, 1.1, 1.6, 0.8); for (let k = 0; k < 8; k++) gb.box(0.4, 0.04, 0.3, [0xffffff, 0xf2e6c8, 0xe8789a][k % 3], -0.85 + k * 0.24, 1.03, 0.2 - (k % 2) * 0.2); CITY.merge(gb, m); propBox(m, 1.1, 0.6); addSignQuad(m, 0, 1.75, 0.62, 2.2, 0.55, 0, signCell('書報攤', '#2b2622', '#ffb000', false)); const p = { id: 'kiosk', name: '書報攤', road: 'E', s: 5.5, side: -1, front: slot('E', 5.5, -1, 1.9).dir }; PLACES.push(p); PLACE_BY.kiosk = p; }
   // 檳榔攤
-  { const sl = slot('E', 16.5, -1, 3.2), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(), gl = new GB(); gb.box(1.6, 1.0, 1.2, 0xf4efe4, 0, 0.5, 0); gb.box(1.8, 0.1, 1.5, 0x5f9e6a, 0, 2.1, 0.1); gl.box(1.5, 0.3, 0.05, 0xff5ab0, 0, 1.75, 0.62); CITY.merge(gb, m); CITYGL.merge(gl, m); COLLIDERS.push({ d: sl.dir, r: 0.9 }); }
+  { const sl = slot('E', 16.5, -1, 3.2), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(), gl = new GB(); gb.box(1.6, 1.0, 1.2, 0xf4efe4, 0, 0.5, 0); gb.box(1.8, 0.1, 1.5, 0x5f9e6a, 0, 2.1, 0.1); gl.box(1.5, 0.3, 0.05, 0xff5ab0, 0, 1.75, 0.62); CITY.merge(gb, m); CITYGL.merge(gl, m); propBox(m, 0.8, 0.6); }
   // ---- 彩蛋：北極的城中金牛、南極的城中黑熊 ----
   const PS = Math.PI * R / 2;
   for (const [id, sgn] of [['bull', 1], ['bear', -1]]) {
     const sl = slot('M', sgn * PS, sgn, 5.4), m = matFrom(sl.dir, sl.fwd, 0);
     used.push({ road: 'M', side: sgn, a: sgn * PS - 5, b: sgn * PS + 5 }); OPEN.push({ d: sl.dir, r: 3.8 });
-    CITY.merge(id === 'bull' ? mBull() : mBear(), m); COLLIDERS.push({ d: sl.dir, r: 1.25 }); SOLID.push(addSolid(m, { hw: 1.0, z0: -1.0, z1: 1.0, y1: 2.6 }));
+    CITY.merge(id === 'bull' ? mBull() : mBear(), m); SOLID.push(addSolid(m, { hw: id === 'bull' ? 1.5 : 1.4, z0: -1.0, z1: 1.0, y1: 2.6 }));
     addSignQuad(m, 0, 0.42, 1.06, 1.6, 0.4, 0, signCell(id === 'bull' ? '城中金牛' : '城中黑熊', '#2b2622', id === 'bull' ? '#ffd27a' : '#e8e0c8', false));
     EGG_SPOTS[id] = slot('M', sgn * PS, sgn, 3.2).dir;
   }
   // 街頭小攤：算命、二胡、玉蘭花、擦鞋
-  { const sl = slot('M', -58.5, 1, 2.3), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(1.3, 0.75, 0.7, 0x9b6a45, 0, 0.375, 0.2); gb.box(1.36, 0.06, 0.76, 0xc8402f, 0, 0.78, 0.2); gb.cyl(0.03, 0.03, 2.2, 0x555555, 0.75, 1.1, 0.4, 6); CITY.merge(gb, m); addSignQuad(m, 0.75, 2.0, 0.42, 0.9, 0.9, 0, signCell('鐵口直斷', '#c8402f', '#fff3d6', false, '算命・卜卦')); COLLIDERS.push({ d: sl.dir, r: 0.6 }); }
+  { const sl = slot('M', -58.5, 1, 2.3), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(1.3, 0.75, 0.7, 0x9b6a45, 0, 0.375, 0.2); gb.box(1.36, 0.06, 0.76, 0xc8402f, 0, 0.78, 0.2); gb.cyl(0.03, 0.03, 2.2, 0x555555, 0.75, 1.1, 0.4, 6); CITY.merge(gb, m); addSignQuad(m, 0.75, 2.0, 0.42, 0.9, 0.9, 0, signCell('鐵口直斷', '#c8402f', '#fff3d6', false, '算命・卜卦')); propBox(m, 0.65, 0.36, 0, 0.2); }
   // 街頭藝人：小板凳、打開的琴盒、立牌
   { const sl = slot('M', 66, -1, 2.35), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.42, 0.36, 0.36, 0x6b4a3a, 0, 0.18, -0.12); gb.box(0.8, 0.1, 0.34, 0x2b2622, 0.15, 0.05, 0.62); gb.box(0.72, 0.03, 0.26, 0xb5302a, 0.15, 0.11, 0.62); for (let k = 0; k < 5; k++) gb.cyl(0.04, 0.04, 0.02, 0xf2c14e, -0.1 + k * 0.12, 0.13, 0.58 + (k % 2) * 0.06, 8); gb.cyl(0.025, 0.025, 1.3, 0x555555, -0.7, 0.65, 0.2, 6); CITY.merge(gb, m); addSignQuad(m, -0.7, 1.35, 0.23, 0.95, 0.32, 0, signCell('街頭藝人', '#2b2622', '#ffd27a', false, '歡迎點歌')); COLLIDERS.push({ d: sl.dir, r: 0.45 }); }
-  { const sl = slot('E', 75.5, 1, 1.9), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.9, 0.6, 0.6, 0x9b6a45, 0, 0.5, 0); for (let k = 0; k < 9; k++) gb.sph(0.07, 0xfffbe8, -0.3 + (k % 3) * 0.3, 0.86, -0.15 + Math.floor(k / 3) * 0.15, 1, 1.4, 1, 6); for (const x of [-0.35, 0.35]) gb.cyl(0.18, 0.18, 0.05, 0x333333, x, 0.18, 0.32, 10, 0, 0, Math.PI / 2); CITY.merge(gb, m); COLLIDERS.push({ d: sl.dir, r: 0.5 }); }
-  { const sl = slot('E', -69, -1, 2.0), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.6, 0.35, 0.45, 0x6b4a3a, 0, 0.18, 0.55); gb.box(0.3, 0.1, 0.2, 0x2b2622, 0, 0.4, 0.55); CITY.merge(gb, m); COLLIDERS.push({ d: localToDir(m, 0, 0.55), r: 0.36 }); }
+  { const sl = slot('E', 75.5, 1, 1.9), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.9, 0.6, 0.6, 0x9b6a45, 0, 0.5, 0); for (let k = 0; k < 9; k++) gb.sph(0.07, 0xfffbe8, -0.3 + (k % 3) * 0.3, 0.86, -0.15 + Math.floor(k / 3) * 0.15, 1, 1.4, 1, 6); for (const x of [-0.35, 0.35]) gb.cyl(0.18, 0.18, 0.05, 0x333333, x, 0.18, 0.32, 10, 0, 0, Math.PI / 2); CITY.merge(gb, m); propBox(m, 0.45, 0.32); }
+  { const sl = slot('E', -69, -1, 2.0), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.6, 0.35, 0.45, 0x6b4a3a, 0, 0.18, 0.55); gb.box(0.3, 0.1, 0.2, 0x2b2622, 0, 0.4, 0.55); CITY.merge(gb, m); propBox(m, 0.3, 0.23, 0, 0.55); }
   // 散落各處的「紙本股票憑證」
   for (const [rd, s0, sd, off] of [['M', 77, 1, 2.4], ['M', -11, -1, 9.0], ['M', 15, 1, 4.6], ['M', PS + 2.6, 1, 6.2], ['E', 79, -1, 3.9]]) EGG_CERT_POS.push(slot(rd, s0, sd, off).dir);
   // ---- 填滿其餘的透天厝 ----
@@ -907,14 +949,15 @@ function buildCity() {
     if (Math.abs(s) < 8) continue;
     LAMPS.push(slot(road, s, side, 1.55).dir);
     const sl = slot(road, s, side, 2.0), gl = new GB(), gb = mLamp(gl); CITY.merge(gb, matFrom(sl.dir, tangentize(roadPoint(road, s + 0.1).sub(roadPoint(road, s)), sl.dir).applyAxisAngle(sl.dir, side * Math.PI / 2), 0)); CITYGL.merge(gl, matFrom(sl.dir, tangentize(roadPoint(road, s + 0.1).sub(roadPoint(road, s)), sl.dir).applyAxisAngle(sl.dir, side * Math.PI / 2), 0));
-    COLLIDERS.push({ d: sl.dir, r: 0.25 });
+    COLLIDERS.push({ d: sl.dir, r: 0.1 });
   }
   // ---- 街道小物：公用電話亭、郵筒、公車站牌 ----
-  for (const [rd, s0, sd] of [['E', -6.5, 1], ['M', 21, -1], ['E', 36, 1], ['M', -16, 1]]) { const sl = slot(rd, s0, sd, 2.25), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.72, 2.0, 0.72, 0xe8742b, 0, 1.0, 0); for (const sx of [-1, 1]) gb.box(0.04, 1.2, 0.6, 0xbfe3ef, sx * 0.37, 1.15, 0); gb.box(0.6, 1.2, 0.04, 0xbfe3ef, 0, 1.15, 0.37); gb.box(0.8, 0.1, 0.8, 0x2b2622, 0, 2.05, 0); CITY.merge(gb, m); addSignQuad(m, 0, 1.85, 0.38, 0.5, 0.16, 0, signCell('電話', '#e8742b', '#ffffff', false)); COLLIDERS.push({ d: sl.dir, r: 0.45 }); }
-  for (const [rd, s0, sd] of [['E', -19, -1], ['M', 6, -1]]) { const sl = slot(rd, s0, sd, 2.2), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.42, 0.95, 0.38, 0x2e7d4f, -0.25, 0.48, 0); gb.box(0.42, 0.95, 0.38, 0xc8402f, 0.25, 0.48, 0); gb.box(0.95, 0.06, 0.45, 0x2b2622, 0, 0.98, 0); CITY.merge(gb, m); COLLIDERS.push({ d: sl.dir, r: 0.4 }); }
-  for (const [rd, s0, sd] of [['M', 44, 1], ['E', -40, 1], ['E', 58, -1]]) { const sl = slot(rd, s0, sd, 2.05), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.cyl(0.04, 0.04, 2.3, 0x666666, 0, 1.15, 0, 6); gb.box(0.55, 0.42, 0.04, 0x1f4f9a, 0, 2.2, 0.02); CITY.merge(gb, m); addSignQuad(m, 0, 2.2, 0.05, 0.5, 0.16, 0, signCell('公車站', '#1f4f9a', '#ffffff', false)); COLLIDERS.push({ d: sl.dir, r: 0.2 }); }
+  for (const [rd, s0, sd] of [['E', -6.5, 1], ['M', 21, -1], ['E', 36, 1], ['M', -16, 1]]) { const sl = slot(rd, s0, sd, 2.25), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.72, 2.0, 0.72, 0xe8742b, 0, 1.0, 0); for (const sx of [-1, 1]) gb.box(0.04, 1.2, 0.6, 0xbfe3ef, sx * 0.37, 1.15, 0); gb.box(0.6, 1.2, 0.04, 0xbfe3ef, 0, 1.15, 0.37); gb.box(0.8, 0.1, 0.8, 0x2b2622, 0, 2.05, 0); CITY.merge(gb, m); addSignQuad(m, 0, 1.85, 0.38, 0.5, 0.16, 0, signCell('電話', '#e8742b', '#ffffff', false)); propBox(m, 0.36, 0.36); }
+  for (const [rd, s0, sd] of [['E', -19, -1], ['M', 6, -1]]) { const sl = slot(rd, s0, sd, 2.2), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.42, 0.95, 0.38, 0x2e7d4f, -0.25, 0.48, 0); gb.box(0.42, 0.95, 0.38, 0xc8402f, 0.25, 0.48, 0); gb.box(0.95, 0.06, 0.45, 0x2b2622, 0, 0.98, 0); CITY.merge(gb, m); propBox(m, 0.47, 0.22); }
+  for (const [rd, s0, sd] of [['M', 44, 1], ['E', -40, 1], ['E', 58, -1]]) { const sl = slot(rd, s0, sd, 2.05), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.cyl(0.04, 0.04, 2.3, 0x666666, 0, 1.15, 0, 6); gb.box(0.55, 0.42, 0.04, 0x1f4f9a, 0, 2.2, 0.02); CITY.merge(gb, m); addSignQuad(m, 0, 2.2, 0.05, 0.5, 0.16, 0, signCell('公車站', '#1f4f9a', '#ffffff', false)); COLLIDERS.push({ d: sl.dir, r: 0.08 }); }
   // 冒煙的小吃攤：市場和居酒屋門口
   for (const [rd, s0, sd, night] of [['E', 26.5, -1, false], ['E', 30, -1, false], ['E', 43.3, -1, true]]) { const sl = slot(rd, s0, sd, 3.0); STEAM.push({ dir: sl.dir, night, pts: null }); foodCart(sl, night); }
+  buildEdges();
   // ---- 合併 ----
   const cm = CITY.mesh(true); scene.add(cm); const gm = new THREE.Mesh(CITYGL.geometry(), GLOW); scene.add(gm);
   if (NEONGB.L.length) scene.add(new THREE.Mesh(NEONGB.geometry(), NEON_MAT));
@@ -1603,7 +1646,7 @@ function genSeason(seed) {
     temp.push(Math.round(24 + r() * 9));
   }
   SEASON = { seed, events, pumps, raw, thin, weather, temp, us, nas, jp, kr, usHead, real: {}, from, to, ipos, delist };
-  rebuildSeason();
+  buildTape(!SS || !!SS.mk); rebuildSeason();
   return SEASON;
 }
 // 天氣：晴天心情好、下雨人潮少；颱風假休市（影響幅度刻意做得很小）
@@ -1614,14 +1657,16 @@ const WEATHER = {
 const isClosed = d => !!(WEATHER[SEASON.weather[d]] || {}).closed;
 function rebuildSeason() {
   const S2 = SEASON, close = [STOCKS.map(s => s.p0)], ret = [STOCKS.map(() => 0)], limit = [{ up: LIMIT, dn: LIMIT, ns: false }], policy = [];
-  const idx = [IDX_BASE], on = (i, d) => S2.from[i] <= Math.max(1, d) && d <= S2.to[i];
+  const refs = [close[0].slice()], idx = [IDX_BASE], on = (i, d) => S2.from[i] <= Math.max(1, d) && d <= S2.to[i];
   let base = LIMIT, emUntil = 0, reformed = false;
   for (let d = 1; d <= DAYS; d++) {
     const rp = mulberry32(S2.seed * 31 + d * 7);
     if (!reformed && d > 4 && rp() < 0.012) { reformed = true; base = 0.10; policy.push({ day: d, id: 'reform10' }); }
     if (d >= 3 && d > emUntil && idx[d - 1] / idx[d - 3] - 1 < -0.11 && rp() < 0.45) { emUntil = d + 4; policy.push({ day: d, id: 'limitdown' }); }
     const L = { up: base, dn: d <= emUntil ? 0.035 : base, ns: d <= emUntil }; limit.push(L);
-    const W = WEATHER[S2.weather[d]], prev = close[d - 1];
+    const W = WEATHER[S2.weather[d]], prev = close[d - 1].slice();
+    for (const c of S2.corp) if (c.ex === d) prev[c.i] = exRef(prev[c.i], c);   // 除權息：平盤價改成參考價
+    refs.push(prev);
     if (W.closed) { close.push(prev.slice()); ret.push(STOCKS.map(() => 0)); }
     else {
       close.push(prev.map((p, i) => { if (d < S2.from[i] || d > S2.to[i]) return p; const [up, dn] = limitsL(p, L); return clamp(roundTick(p * (1 + clamp(S2.raw[d][i] + STOCKS[i].beta * W.mood, -L.dn, L.up))), dn, up); }));
@@ -1630,8 +1675,10 @@ function rebuildSeason() {
     let a = 0, b = 0; STOCKS.forEach((s, i) => { if (on(i, d) && on(i, d - 1)) { a += s.cap * close[d][i]; b += s.cap * prev[i]; } });
     idx.push(idx[d - 1] * (b ? a / b : 1));
   }
-  S2.close = close; S2.ret = ret; S2.index = idx; S2.limit = limit; S2.policy = policy;
+  S2.close = close; S2.ref = refs; S2.ret = ret; S2.index = idx; S2.limit = limit; S2.policy = policy; rebuildVolume();
 }
+// 第 d 天的平盤價（一般日子就是前一天收盤價）
+const refOf = d => SEASON.ref[d] || SEASON.close[d - 1];
 function limitOf(d) { return (SEASON && SEASON.limit && SEASON.limit[d]) || { up: LIMIT, dn: LIMIT, ns: false }; }
 function limitsL(p, L) { let up = roundTick(p * (1 + L.up)), dn = roundTick(p * (1 - L.dn)); if (up > p * (1 + L.up) + 1e-9) up -= tick(p); if (dn < p * (1 - L.dn) - 1e-9) dn += tick(p); return [up, dn]; }
 function limits(p, d) { return limitsL(p, limitOf(d === undefined ? (typeof S !== 'undefined' && S ? S.day : 1) : d)); }
@@ -1639,7 +1686,7 @@ function limits(p, d) { return limitsL(p, limitOf(d === undefined ? (typeof S !=
 function genIntraday(d) {
   const r = mulberry32(SEASON.seed * 7 + d * 131);
   return STOCKS.map((s, i) => {
-    const prev = SEASON.close[d - 1][i], cl = SEASON.close[d][i], [up, dn] = limits(prev, d);
+    const prev = refOf(d)[i], cl = SEASON.close[d][i], [up, dn] = limits(prev, d);
     const locked = (cl >= up || cl <= dn) && r() < 0.65;
     const open = locked ? cl : clamp(roundTick(prev + (cl - prev) * (0.2 + r() * 0.4) + gauss(r) * prev * 0.004), dn, up);
     const path = []; let w = 0; const steps = [];
@@ -1657,10 +1704,76 @@ const curDay = () => typeof S !== 'undefined' && S && S.day ? Math.min(S.day, DA
 const listedNow = i => listed(i, curDay());
 // 盤中指數：以昨天收盤為基準，只算兩天都有上市的公司
 function idxOf(prices, d = curDay()) {
-  if (!SEASON || !SEASON.index) return IDX_BASE; let a = 0, b = 0; const pc = SEASON.close[d - 1];
+  if (!SEASON || !SEASON.index) return IDX_BASE; let a = 0, b = 0; const pc = refOf(d);
   STOCKS.forEach((s, i) => { if (listed(i, d) && listed(i, Math.max(1, d - 1))) { a += s.cap * prices[i]; b += s.cap * pc[i]; } });
   return SEASON.index[d - 1] * (b ? a / b : 1);
 }
+
+/* ---------- 籌碼：主力量能、軋空、除權息。用獨立的亂數，原本的行情順序不受影響 ----------
+   on＝false 時（讀到舊存檔的那個月）只算成交量和券資比，不更動股價 */
+const exRef = (p, c) => roundTick((p - c.cash) / (1 + c.stk));   // 參考價＝（前一日收盤價－現金股利）÷（1＋配股率）
+function hashStr(t) { let h = 2166136261; for (const ch of t) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
+// 每家公司的填息體質整局固定：近 5 年填息幾次，看得到的紀錄和真正的機率一致
+function fillRate(id) { const b = typeof S !== 'undefined' && S && S.base != null ? S.base : 1; return 0.2 + 0.15 * Math.floor(mulberry32((hashStr(id) ^ b) >>> 0)() * 5); }
+function buildTape(on) {
+  const SE = SEASON, r = mulberry32((SE.seed ^ 0x3c6ef372) >>> 0), raw = SE.raw, N = STOCKS.length, K = DAYS / 20;
+  const full = STOCKS.map((s, i) => i).filter(i => SE.from[i] === 1 && SE.to[i] === DAYS && !STOCKS[i].weak), used = STOCKS.map(() => []);
+  const free = (i, a, b) => !used[i].some(([x, y]) => a <= y && b >= x), take = (i, a, b) => used[i].push([a, b]);
+  const pick = (pool, a, b) => { const L = pool.filter(i => free(i, a, b)); return L.length ? L[r() * L.length | 0] : -1; };
+  const add = (i, d, x) => { if (on && d >= 1 && d <= DAYS) raw[d][i] += x; }, calm = (i, d) => { if (on && d >= 1 && d <= DAYS) raw[d][i] = clamp(raw[d][i] * 0.35, -0.012, 0.018); };
+  const vm = SE.raw.map(() => STOCKS.map(() => 1)), mul = (i, d, x) => { if (d >= 1 && d <= DAYS) vm[d][i] *= x; };
+  const quiet = (i, D) => { calm(i, D - 1); mul(i, D - 2, 1.5); mul(i, D - 1, 2.6 + r() * 0.8); if (D > 2) calm(i, D - 2); };   // 吃貨：股價沒動，量先出來
+  // 主力拉抬：吃貨 → 拉三天 → 爆量出貨。20 天的月份容易排不進去，不夠 3 次就補到 3 次
+  SE.pumps.forEach(p => take(STOCKS.findIndex(s => s.id === p.stock), p.day - 3, p.day + 5)); const crash = d => SE.events.some(e => e.day >= d - 1 && e.day <= d + 2);
+  if (on) for (let t = 0; t < 40 && SE.pumps.length < Math.round(3 * K); t++) {
+    const D = 4 + (r() * (DAYS - 8) | 0); if (crash(D) || SE.pumps.some(p => Math.abs(p.day - D) < 3)) continue; const i = pick(full, D - 3, D + 5); if (i < 0) continue;
+    take(i, D - 3, D + 5); SE.pumps.push({ day: D, stock: STOCKS[i].id }); for (let k = 0; k < 5; k++) add(i, D + k, k < 3 ? 0.06 : -0.05);
+  }
+  SE.pumps.forEach(p => { const i = STOCKS.findIndex(s => s.id === p.stock); quiet(i, p.day); [2, 2.4, 2.8, 4.2 + r(), 2.4].forEach((x, k) => mul(i, p.day + k, x)); });
+  // 假動作：看起來像吃貨，後來沒有拉
+  SE.fakes = []; for (let k = 0; k < Math.round(3 * K); k++) { const D = 4 + (r() * (DAYS - 6) | 0), i = pick(full, D - 3, D + 3); if (i < 0) continue; take(i, D - 3, D + 3); SE.fakes.push({ i, day: D }); quiet(i, D); add(i, D, -0.022); add(i, D + 1, -0.018); mul(i, D, 1.3); }
+  // 除權息與股東會：股東會 → 融券最後回補日（除權息前 2 天）→ 除權息
+  SE.corp = []; SE.squeezes = [];
+  if (on) {
+    const n = Math.round(4 * K), span = (DAYS - 11) / n;
+    for (let k = 0; k < n; k++) {
+      const meet = 4 + Math.floor(span * (k + r())), ex = meet + 3 + (r() * 2 | 0), i = pick(full, meet - 3, ex + 5), s = STOCKS[i]; if (i < 0 || ex > DAYS - 4) continue; take(i, meet - 3, ex + 5);
+      const y = s.st === '價值' ? 0.035 + r() * 0.03 : s.st === '循環' ? 0.03 + r() * 0.03 : 0.01 + r() * 0.015, stk = s.st === '成長' ? (1 + (r() * 3 | 0)) * 0.05 : r() < 0.3 ? 0.05 : 0;
+      const p = fillRate(s.id), c = { i, ann: Math.max(1, meet - 3), meet, ex, cover: ex - 2, cash: Math.max(0.3, Math.round(s.p0 * y * 10) / 10), stk, past: Math.round(p * 5), fill: r() < p };
+      SE.corp.push(c); for (let d = ex - 3; d < ex; d++) add(i, d, 0.007); for (let d = ex; d < ex + 5; d++) add(i, d, c.fill ? (c.cash / s.p0 + stk) / 4 + 0.018 : -0.012); mul(i, ex, 1.5);
+    }
+    // 軋空：空單累積到四、五成，不一定軋得成；有一檔會卡在除權息的回補期限前
+    const sq = (i, t0, ok, corp) => {
+      SE.squeezes.push({ i, t0, ok, corp }); for (let d = t0 - 4; d < t0; d++) add(i, d, -0.013); mul(i, t0 - 1, r() < (ok ? 0.8 : 0.45) ? 2.2 + r() * 0.7 : 1.1 + r() * 0.5);
+      if (ok) { for (let d = t0; d < t0 + 3; d++) add(i, d, 0.085); add(i, t0 + 3, -0.05); add(i, t0 + 4, -0.03);[1.5, 1.8, 2.6, 3.6].forEach((x, k) => mul(i, t0 + k, x)); }
+      else for (let d = t0; d < t0 + 3; d++) add(i, d, -0.02);
+    };
+    const c0 = SE.corp.filter(c => c.cover >= 7); if (c0.length) { const c = c0[r() * c0.length | 0]; sq(c.i, c.cover - 2, r() < 0.62, true); }
+    for (let k = 0; k < Math.round(K); k++) { if (r() > 0.7) continue; const t0 = 7 + (r() * (DAYS - 11) | 0), i = pick(full, t0 - 5, t0 + 5); if (i < 0) continue; take(i, t0 - 5, t0 + 5); sq(i, t0, r() < 0.5, false); }
+  }
+  // 券資比（%）：平常 3–15，被看壞時往上堆，軋空或回補期限到了就掉下來
+  const si = STOCKS.map(() => 4 + r() * 10), tr = [si.slice()];
+  for (let d = 1; d <= DAYS; d++) tr.push(STOCKS.map((s, i) => {
+    let x = si[i] + (r() - 0.5) * 2.4 - (raw[d][i] < -0.02 ? -1.2 : 0.3);
+    const q = SE.squeezes.find(q => q.i === i && d >= q.t0 - 5 && d <= q.t0 + 5), c = SE.corp.find(c => c.i === i && d >= c.cover - 3 && d <= c.ex), p = SE.pumps.find(p => p.stock === s.id && d >= p.day && d <= p.day + 3);
+    if (q && d < q.t0) x += (44 + (q.t0 * 7 + i * 5) % 16 - x) / (q.t0 - d); else if (q) x *= q.ok ? 0.7 : 0.93; else if (p) x += 3.5;
+    if (c && !(q && d < q.t0)) x *= 0.62;
+    if (SE.delist && SE.delist.i === i && d >= SE.delist.warn) x = 0;
+    return si[i] = clamp(x, 0, 68);
+  }));
+  SE.short = tr; SE.vm = vm; SE.vn = raw.map(() => STOCKS.map(() => Math.exp(gauss(r) * 0.2)));
+  SE.ipos.forEach(x => { mul(x.i, x.day, 3); mul(x.i, x.day + 1, 2); }); if (SE.delist) for (let d = SE.delist.warn; d <= SE.delist.day; d++) mul(SE.delist.i, d, 0.4);
+}
+// 成交量：以「平常的幾倍」表示；漲跌越大量越多，鎖住漲跌停時量會縮
+function rebuildVolume() {
+  const SE = SEASON; SE.vf = SE.vm.map((row, d) => row.map((m, i) => {
+    if (!d) return 1; if (isClosed(d)) return 0; const x = Math.abs(SE.ret[d][i]), L = SE.limit[d], lock = x > 0 && (SE.ret[d][i] >= L.up - 0.004 || SE.ret[d][i] <= -L.dn + 0.004);
+    return m * SE.vn[d][i] * (1 + x * 8) * (lock ? 0.75 : 1) * (SE.thin[d] ? 0.5 : 1) * (WEATHER[SE.weather[d]].thin ? 0.75 : 1);
+  }));
+}
+// 量比：第 d 天的量是前 5 個交易日平均的幾倍
+function volRatio(i, d) { let a = 0, n = 0; for (let k = d - 1; n < 5 && k > d - 9; k--) { const v = k < 1 ? 1 : SEASON.vf[k][i]; if (v) { a += v; n++; } } return n ? SEASON.vf[d][i] / (a / n) : 1; }
+const volLots = (i, d) => Math.round(STOCKS[i].cap * 3.3e8 * (0.5 + STOCKS[i].vol * 25) / STOCKS[i].p0 / LOT * SEASON.vf[d][i]);
 
 /* ---------- 消息 ---------- */
 const TIP_UP = ['{n}有人在偷偷吃貨，明天應該會漲。', '我有朋友在{n}上班，說接到大訂單，明天會漲啦！', '{n}的線型很漂亮，明天要攻上去了。', '聽說有人要拉{n}，明天買就對了。'];
@@ -1691,7 +1804,8 @@ function makeRumor(npc, d) {
   if (!pool.length) return null;
   const s = pickTip(r, pool, d), i = STOCKS.indexOf(s), act = SEASON.ret[d + 1][i] >= 0 ? 1 : -1;
   const dir = r() < npc.rel ? act : -act;
-  return { kind: 'tip', stock: s.id, dir, text: pickR(r, dir > 0 ? TIP_UP : TIP_DN).replace('{n}', s.name), resolve: d + 1 };
+  const base = pickR(r, dir > 0 ? TIP_UP : TIP_DN), sq = SEASON.squeezes.find(q => q.i === i && d + 1 >= q.t0 && d + 1 <= q.t0 + 2);   // 空單太多的股票，講的人會提到軋空
+  return { kind: 'tip', stock: s.id, dir, text: (sq ? (dir > 0 ? '{n}的空單多到爆，明天搞不好要軋空，別跟它對作。' : '{n}的空單還在增加，大家都看壞，明天應該還會跌。') : base).replace('{n}', s.name), resolve: d + 1 };
 }
 function resolveRumors(d) {
   let ok = 0, no = 0;
@@ -1709,7 +1823,8 @@ function resolveRumors(d) {
    ========================================================= */
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'stock-tycoon-v1';
-const S0 = () => ({ seed: (Math.random() * 1e9) | 0, day: 1, season: 1, cash: START_CASH, hold: {}, mar: {}, sht: {}, eggs: {}, certs: [], bullSeason: 0, speed: 1, wOver: {}, goalSeen: {}, tradeDay: 0, izDay: 0, notesSeen: false, usedMargin: false, deposit: 0, depDay: 0, ponziGone: false, phone: false, rumors: [], talked: {}, rank: 0, seen: [], dayStartNet: START_CASH, min: 7 * 60, music: false, sfx: false, pos: null, won: false });
+// mk：籌碼機制的版本；舊存檔沒有這個值，從下個月開始才套用
+const S0 = () => ({ mk: 1, seed: (Math.random() * 1e9) | 0, day: 1, season: 1, cash: START_CASH, hold: {}, mar: {}, sht: {}, eggs: {}, certs: [], bullSeason: 0, speed: 1, wOver: {}, goalSeen: {}, tradeDay: 0, izDay: 0, notesSeen: false, usedMargin: false, deposit: 0, depDay: 0, ponziGone: false, phone: false, rumors: [], talked: {}, rank: 0, seen: [], dayStartNet: START_CASH, min: 7 * 60, music: false, sfx: false, pos: null, won: false });
 let S = S0();
 const GAME = { mode: 'title', started: false, busy: false, t: 0, idxTicks: [] };
 const MK = { path: null, k: -1, prices: null };
@@ -1717,7 +1832,7 @@ const MK = { path: null, k: -1, prices: null };
 const QUICK_KEY = 'stock-tycoon-quick';
 function hasSave() { try { return !!localStorage.getItem(QUICK_KEY); } catch (e) { return false; } }
 function saveGame() { }
-function loadGame() { try { const j = JSON.parse(localStorage.getItem(QUICK_KEY)); const s = j && (j.s || j); if (s && s.seed) { S = Object.assign(S0(), s); return true; } } catch (e) { } return false; }
+function loadGame() { try { const j = JSON.parse(localStorage.getItem(QUICK_KEY)); const s = j && (j.s || j); if (s && s.seed) { S = Object.assign(S0(), s, { mk: s.mk || 0 }); return true; } } catch (e) { } return false; }
 // 舊版的自動存檔搬進暫存點，避免進度不見
 try { const old = localStorage.getItem(SAVE_KEY); if (old && !localStorage.getItem(QUICK_KEY)) localStorage.setItem(QUICK_KEY, old); if (old) localStorage.removeItem(SAVE_KEY); } catch (e) { }
 
@@ -1893,7 +2008,8 @@ const CAMTIGHT = [[3.4, 1.5], [2.6, 1.48], [2, 1.45], [2.2, 0.2], [1.8, 0], [1.5
 function zoneCam(d0, p0) {
   const up = PL.dir; let z = null; for (let i = 2; i < OPEN.length; i++) if (angDist(up, OPEN[i].d) < OPEN[i].r + 0.6) z = OPEN[i]; if (!z) return null;
   const near = SOLID.concat(CAMBOX).filter(s => !s.nocam && s.d.dot(up) > 0.86), cr = CROWNS.filter(c => c.up.dot(up) > 0.86); _za.copy(up).multiplyScalar(R + 1.5);
-  const ok = (d, p) => { _zb.copy(up).multiplyScalar(R + 1.1 + Math.sin(p) * d).addScaledVector(PL.camF, -Math.cos(p) * d); return _zb.length() - R > 0.7 && segClear(_za, _zb, near, cr, tight); }; let tight = false, r = null;
+  const ok = (d, p) => { _zb.copy(up).multiplyScalar(R + 1.1 + Math.sin(p) * d).addScaledVector(PL.camF, -Math.cos(p) * d); const h = _zb.length() - R; if (h < 1.75) { _zv.copy(_zb).normalize(); if (roadDist(_zv) > WALK_W + 0.1 && angDist(_zv, z.d) > z.r + 0.1) return false; }   // 低角度時不要退到圍籬外面
+    return h > 0.7 && segClear(_za, _zb, near, cr, tight); }; let tight = false, r = null;
   for (const [k, dp] of CAMTRY) { const d = d0 * k, p = p0 + dp; if (p >= -0.12 && p <= 1.35 && ok(d, p)) { r = [d, p]; break; } }
   if (!r) { tight = true; r = CAMTIGHT.find(q => ok(q[0], q[1])) || [1.2, 1.35]; r = [r[0], r[1]]; }
   r.hit = q => !ok(q[0], q[1]); return r;
@@ -2042,8 +2158,8 @@ function choose(opts) {
    flow：對話腳本、下單、消息本、收盤結算、號外、一天的節奏、主迴圈
    ========================================================= */
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const prices = () => MK.prices || SEASON.close[S.day - 1];
-const prevClose = () => SEASON.close[S.day - 1];
+const prices = () => MK.prices || refOf(S.day);
+const prevClose = () => refOf(S.day);   // 平盤價：一般是昨天收盤，除權息當天是參考價
 function holdValue(p = prices()) { let v = 0; STOCKS.forEach((s, i) => { const h = S.hold[s.id]; if (h) v += h.q * LOT * p[i]; }); return v; }
 function marginParts(p = prices()) {
   let mv = 0, loan = 0, sv = 0, coll = 0;
@@ -2227,7 +2343,7 @@ function canTradeHere() { return S.phone || (GAME.mode === 'interior' ? IN.id ==
 function openTrade(fromBroker) {
   if (GAME.busy && !fromBroker) return;
   if (!fromBroker && !canTradeHere()) { toast('要在證券行（城中證券）附近才能下單；買了大哥大就能隨時下單'); }
-  GAME.busy = true; $('trade').classList.remove('hide'); renderTrade();
+  GAME.busy = true; $('trade').classList.remove('hide'); renderTrade(); claimSouv();
 }
 let trMode = 'cash', chSel = 'idx', chRange = 'season';
 // 看盤畫面的走勢圖：大盤、個股或自己的資產；本月累積（日線）或今日分時
@@ -2239,20 +2355,20 @@ function chartSeries() {
     const k = live ? MK.k : TICKS;
     if (chSel === 'me') return { pts: [], base: 0, empty: '資產走勢請看「本月累積」' };
     const pts = chSel === 'idx' ? GAME.idxTicks.slice(0, k + 1) : path[i].slice(0, k + 1);
-    return { pts, base: chSel === 'idx' ? SEASON.index[d0] : SEASON.close[d0][i], labels: ['09:00', live ? fmtTime() : '13:30'], total: TICKS + 1 };
+    return { pts, base: chSel === 'idx' ? SEASON.index[d0] : refOf(S.day)[i], labels: ['09:00', live ? fmtTime() : '13:30'], total: TICKS + 1 };
   }
   let pts;
   if (chSel === 'me') { pts = []; for (let d = 0; d < S.day; d++) pts.push((S.netHist || [])[d] ?? (d === 0 ? S.dayStartNet : pts[pts.length - 1])); pts.push(netWorth()); }
   else if (chSel === 'idx') { pts = SEASON.index.slice(0, S.day); pts.push(idxOf(p)); }
   else { pts = SEASON.close.slice(0, S.day).map(c => c[i]); pts.push(p[i]); }
   const cost = chSel !== 'idx' && chSel !== 'me' ? [S.hold[chSel], S.mar[chSel], S.sht[chSel]].filter(Boolean).map(h => h.cost)[0] : null;
-  const evs = chSel === 'me' ? [] : SEASON.events.filter(e => e.day <= S.day).map(e => ({ x: e.day - 1, name: e.def.name }));
+  const evs = chSel === 'me' ? [] : SEASON.events.filter(e => e.day <= S.day).map(e => ({ x: e.day - 1, name: e.def.name })).concat(SEASON.corp.filter(c => c.i === i && c.ex <= S.day).map(c => ({ x: c.ex, name: exName(c) })));
   return { pts, base: pts[0], labels: ['月初', `第 ${S.day} 天`], total: Math.max(pts.length, 11), cost, evs };
 }
 function chartSVG() {
   const c = chartSeries();
   if (c.empty || c.pts.length < 2) return `<div class="chEmpty">${c.empty || '還沒有足夠的資料，過一天再來看'}</div>`;
-  const W = 600, H = 170, L = 8, R = 62, T = 12, B = 22, pts = c.pts;
+  const vol = chartVol(), W = 600, H = vol ? 204 : 170, L = 8, R = 62, T = 12, B = vol ? 58 : 22, pts = c.pts;
   let lo = Math.min(...pts, c.base), hi = Math.max(...pts, c.base); if (c.cost) { lo = Math.min(lo, c.cost); hi = Math.max(hi, c.cost); }
   const pad = (hi - lo) * 0.08 || hi * 0.01; lo -= pad; hi += pad;
   const X = j => L + j / (c.total - 1) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
@@ -2267,6 +2383,7 @@ function chartSVG() {
   g += `<text x="${W - R + 4}" y="${tagY(c.base)}" class="chT">${fmt(c.base)}</text>`;
   for (const e of c.evs || []) g += `<line x1="${X(e.x).toFixed(1)}" x2="${X(e.x).toFixed(1)}" y1="${T}" y2="${H - B}" stroke="#c8a02f" stroke-width="1" opacity=".7"><title>${e.name}</title></line><text x="${X(e.x) + 3}" y="${T + 9}" class="chE">${e.name}</text>`;
   if (c.cost) g += `<line x1="${L}" x2="${W - R}" y1="${Y(c.cost).toFixed(1)}" y2="${Y(c.cost).toFixed(1)}" stroke="#1f4f9a" stroke-dasharray="2 3" stroke-width="1.4"/><text x="${W - R + 4}" y="${tagY(c.cost)}" class="chT" fill="#1f4f9a">均價</text>`;
+  if (vol) { const mx = Math.max(...vol.map(x => x.v)) || 1, bw = Math.max(2, (W - L - R) / (c.total - 1) * 0.62); vol.forEach((x, j) => { if (!x.v) return; const h = Math.max(1, x.v / mx * 30), up = j ? pts[j] >= pts[j - 1] : true; g += `<rect x="${(X(j) - bw / 2).toFixed(1)}" y="${(H - 22 - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${up ? 'var(--up)' : 'var(--down)'}" opacity="${x.hot ? 1 : 0.42}"/>`; if (x.hot) g += `<text x="${X(j).toFixed(1)}" y="${(H - 25 - h).toFixed(1)}" class="chE" text-anchor="middle">爆量</text>`; }); }
   g += `<polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
   g += `<circle cx="${X(pts.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="4" fill="${col}"/>`;
   g += `<text x="${W - R + 4}" y="${yLast}" class="chT" fill="${col}" font-weight="700">${fmt(last)}</text>`;
@@ -2287,7 +2404,7 @@ function renderTrade() {
   h += `<div class="sum" style="background:#e6edf5">${intlLine()}</div>`;
   h += NARROW() && !chOpen ? '<button class="btn chToggle" data-cht>展開走勢圖 ▾</button>' : (NARROW() ? '<button class="btn chToggle" data-cht>收起走勢圖 ▴</button>' : '') + chartBox();
   h += `<div class="mtabs"><button class="tab ${trMode === 'cash' ? 'on' : ''}" data-m="cash">現股</button><button class="tab ${trMode === 'mar' ? 'on' : ''}" data-m="mar">融資（借錢買）</button><button class="tab ${trMode === 'sht' ? 'on' : ''}" data-m="sht">融券（借股票賣）</button></div>`;
-  h += qtyBar() + secBar() + ipoBox() + callBox();
+  h += qtyBar() + secBar() + callBox() + ipoBox() + corpBox();
   const head = { cash: '<th>持有</th><th>均價</th><th>損益</th>', mar: '<th>融資</th><th>均價</th><th>損益</th><th>維持率</th>', sht: '<th>融券</th><th>均價</th><th>損益</th><th>維持率</th>' }[trMode];
   h += `<div class="tw"><table class="q"><tr><th>股票</th><th>成交</th><th>漲跌</th>${head}<th></th></tr>`;
   STOCKS.forEach((s, i) => {
@@ -2299,16 +2416,17 @@ function renderTrade() {
     if (trMode === 'mar') { const m = S.mar[s.id]; q = m ? m.q : 0; const pl = m ? (p[i] - m.cost) * q * LOT : 0, r = m ? m.q * LOT * p[i] / m.loan : 0; cells = `<td>${q} 張</td><td>${m ? m.cost.toFixed(2) : '—'}</td><td class="${cls(pl)}">${m ? (pl >= 0 ? '+' : '') + wan(pl) : '—'}</td><td class="${m && r < 1.45 ? 'down' : ''}">${m ? Math.round(r * 100) + '%' : '—'}</td>`; labels = ['資買', '資賣', '全賣']; }
     if (trMode === 'sht') { const t = S.sht[s.id]; q = t ? t.q : 0; const pl = t ? (t.cost - p[i]) * q * LOT : 0, r = t ? (t.margin + t.proceeds) / (t.q * LOT * p[i]) : 0; cells = `<td>${q} 張</td><td>${t ? t.cost.toFixed(2) : '—'}</td><td class="${cls(pl)}">${t ? (pl >= 0 ? '+' : '') + wan(pl) : '—'}</td><td class="${t && r < 1.45 ? 'down' : ''}">${t ? Math.round(r * 100) + '%' : '—'}</td>`; labels = ['券賣', '回補', '全補']; }
     cells = labelCells(cells, trMode);
-    h += `<tr class="${chSel === s.id ? 'chOn' : ''}"><td class="chPick" data-cs="${s.id}" title="看${s.name}的走勢">${s.name}${stockTags(i)}<span class="sec">${s.sector}・${ST_NAME[s.st]}</span></td><td class="${cls(ch)}">${p[i].toFixed(p[i] < 100 ? 2 : 1)}${lim}</td><td class="${cls(ch)}">${pct(ch)}</td>${cells}
+    h += `<tr class="${chSel === s.id ? 'chOn' : ''}"><td class="chPick" data-cs="${s.id}" title="看${s.name}的走勢">${s.name}${stockTags(i)}<span class="sec">${s.sector}・${ST_NAME[s.st]}</span></td><td class="${cls(ch)}">${p[i].toFixed(p[i] < 100 ? 2 : 1)}${lim}</td><td class="${cls(ch)}">${pct(ch)}${volCell(i)}</td>${cells}
       <td><button class="qb buy" data-o="${s.id}" data-side="1" ${can ? '' : 'disabled'}>${labels[0]}${qtyLab()}</button><button class="qb sell" data-o="${s.id}" data-side="-1" ${can && q ? '' : 'disabled'}>${labels[1]}${qtyLab()}</button><button class="qb sell" data-o="${s.id}" data-side="-9" ${can && q ? '' : 'disabled'}>${labels[2]}</button></td></tr>`;
   });
+  if (!STOCKS.some((s, i) => rowShown(s, i))) h += `<tr><td colspan="8" class="noRow">${trSec === 'hot' ? '目前沒有爆量的股票' : trSec === 'sq' ? '目前沒有空單偏多的股票' : '你還沒有持股'}</td></tr>`;
   const note = {
     cash: `1 張＝1000 股。手續費 ${+(FEE * 100).toFixed(4)}%${FEE < FEE0 ? `（${RANKS[S.rank].name}優惠）` : ''}，賣出另收證券交易稅 0.3%（依現行制度簡化）。漲停時買不到、跌停時賣不掉。`,
     mar: '融資＝自備 4 成、向證券商借 6 成來買股票，每天要付利息（年息約 6.5%）。維持率＝股票市值 ÷ 借款，收盤時低於 130% 營業員會發追繳令，兩天內要補繳到 166% 或自己賣掉，否則強制「斷頭」；跌破 100% 會立刻斷頭。全額交割股不能融資融券。漲得多賺得多，跌的時候也賠得快。',
     sht: `融券＝先借股票來賣，等股價跌了再買回來（回補）賺差價，行情偏空時特別有用。要先繳 ${Math.round(SHORT_MARGIN * 10)} 成保證金，另收借券費 0.08%。維持率＝（保證金＋賣出價款）÷ 股票市值，收盤時低於 130% 會收到追繳令，兩天內沒補足就強制回補。跌停時不能放空、漲停時回補不到。`,
   }[trMode];
   const LL = limitOf(S.day);
-  h += `</table></div><p class="note"><b>今日漲跌幅限制：漲 ${Math.round(LL.up * 1000) / 10}%／跌 ${Math.round(LL.dn * 1000) / 10}%${LL.ns ? '，暫停平盤以下融券放空' : ''}</b>。${note}公司與行情皆為虛構。</p>`;
+  h += `</table></div><p class="note"><b>今日漲跌幅限制：漲 ${Math.round(LL.up * 1000) / 10}%／跌 ${Math.round(LL.dn * 1000) / 10}%${LL.ns ? '，暫停平盤以下融券放空' : ''}</b>。${note}「量」是今天成交量約為前 5 天平均的幾倍，盤中是推估值，越接近收盤越準；券資比每天收盤後公布。公司與行情皆為虛構。</p>`;
   $('trBody').innerHTML = h;
   $('trTitle').textContent = `城中證券・看盤下單　第 ${S.day} 天 ${fmtTime()}`;
   $('trBody').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { trMode = b.dataset.m; renderTrade(); });
@@ -2317,6 +2435,7 @@ function renderTrade() {
   if ($('chSel')) $('chSel').onchange = e => { chSel = e.target.value; renderTrade(); };
   $('trBody').querySelectorAll('[data-cht]').forEach(b => b.onclick = () => { chOpen = !chOpen; renderTrade(); });
   $('trBody').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { trSec = b.dataset.sec; renderTrade(); });
+  $('trBody').querySelectorAll('[data-corp]').forEach(b => b.onclick = () => { corpOpen = !(corpOpen === null ? !NARROW() : corpOpen); renderTrade(); });
   $('trBody').querySelectorAll('[data-sub]').forEach(b => b.onclick = () => subscribe(b.dataset.sub));
   $('trBody').querySelectorAll('[data-pay]').forEach(b => b.onclick = () => payCall(b.dataset.pay));
   $('trBody').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const sd = +b.dataset.side; order(b.dataset.o, sd === -9 ? -1e6 : qtyFor(b.dataset.o, sd, trMode), trMode); });
@@ -2329,7 +2448,7 @@ function order(id, q, mode = 'cash') {
   const tidy = () => { for (const k of ['hold', 'mar', 'sht']) for (const x in S[k]) if (!S[k][x].q) delete S[k][x]; };
   const fail = m => { tidy(); toast(m); sfx('bad'); };
   const fit = (q, per) => { if (q * per > S.cash) q = Math.floor(S.cash / per); return q; };
-  const buy = q > 0; let win = null;
+  const buy = q > 0; let win = null, gain = 0; const since = ((S[mode === 'cash' ? 'hold' : mode] || {})[id] || {}).since;
   if (!listedNow(i)) return fail(`${name}目前沒有在交易`);
   if (mode !== 'cash' && q > 0 && isWatch(i)) return fail(`${name}是全額交割股，不能融資融券`);
   if (mode === 'cash') {
@@ -2340,7 +2459,7 @@ function order(id, q, mode = 'cash') {
       hd.cost = (hd.cost * hd.q + p * q) / (hd.q + q); hd.q += q; S.cash -= unit * q * (1 + FEE); toast(`買進 ${name} ${q} 張 @${p.toFixed(2)}`);
     } else {
       if (p <= dn) return fail(`${name}跌停鎖住，掛了也賣不掉`);
-      q = Math.min(hd.q, -q); if (q < 1) return; win = p > hd.cost;
+      q = Math.min(hd.q, -q); if (q < 1) return; win = p > hd.cost; gain = p / hd.cost - 1;
       S.cash += unit * q * (1 - FEE - TAX); hd.q -= q; toast(`賣出 ${name} ${q} 張 @${p.toFixed(2)}`);
     }
     if (!hd.q) delete S.hold[id];
@@ -2353,7 +2472,7 @@ function order(id, q, mode = 'cash') {
       toast(`融資買進 ${name} ${q} 張 @${p.toFixed(2)}，借款 ${wan(unit * q * MARGIN_LOAN)}`);
     } else {
       if (p <= dn) return fail(`${name}跌停鎖住，掛了也賣不掉`);
-      q = Math.min(m.q, -q); if (q < 1) return; win = p > m.cost;
+      q = Math.min(m.q, -q); if (q < 1) return; win = p > m.cost; gain = p / m.cost - 1;
       const repay = m.loan * q / m.q; S.cash += unit * q * (1 - FEE - TAX) - repay; m.loan -= repay; m.q -= q; toast(`融資賣出 ${name} ${q} 張 @${p.toFixed(2)}，還款 ${wan(repay)}`);
     }
     if (!m.q) delete S.mar[id];
@@ -2361,10 +2480,11 @@ function order(id, q, mode = 'cash') {
     const t = S.sht[id] || (S.sht[id] = { q: 0, cost: 0, margin: 0, proceeds: 0 });
     if (q > 0) {
       if (p <= dn) return fail(`${name}跌停了，不能再放空`);
+      if (shortBan(i)) return fail(`${name}快要${exName(shortBan(i))}了，今天暫停融券賣出`);
       if (limitOf(S.day).ns && p <= prevClose()[i]) return fail('主管機關暫停平盤以下融券放空');
       q = fit(q, unit * SHORT_MARGIN); if (q < 1) return fail(`保證金不夠（融券要繳 ${Math.round(SHORT_MARGIN * 10)} 成保證金）`);
       t.cost = (t.cost * t.q + p * q) / (t.q + q); t.q += q; t.margin += unit * q * SHORT_MARGIN; t.proceeds += unit * q * (1 - FEE - TAX - SHORT_FEE); S.cash -= unit * q * SHORT_MARGIN;
-      toast(`融券賣出 ${name} ${q} 張 @${p.toFixed(2)}`);
+      toast(`融券賣出 ${name} ${q} 張 @${p.toFixed(2)}${shortNow(i) >= SHORTY ? `<br>這檔券資比 ${shortNow(i).toFixed(0)}%，空單很多，小心被軋` : ''}`);
     } else {
       if (p >= up) return fail(`${name}漲停鎖住，回補不到`);
       q = Math.min(t.q, -q); if (q < 1) return; win = p < t.cost;
@@ -2372,12 +2492,12 @@ function order(id, q, mode = 'cash') {
     }
     if (!t.q) delete S.sht[id];
   }
-  S.tradeDay = S.day; dexSeen(id, true); if (mode !== 'cash') S.usedMargin = true; moreOnOrder(id, mode, buy, win);
+  S.tradeDay = S.day; dexSeen(id, true); if (mode !== 'cash') S.usedMargin = true; moreOnOrder(id, mode, buy, win); if (!buy) tapeSold(id, mode, gain, since);
   tidy(); sfx('coin'); renderTrade(); refreshHUD(); saveGame();
 }
 // 收盤：下市清算、融資付利息、檢查維持率（低於 130% 先追繳，期限到了才強制平倉）
 function settleMargin() {
-  const d = S.day, p = SEASON.close[d], msgs = []; S.calls = S.calls || {};
+  const d = S.day, p = SEASON.close[d], msgs = []; S.calls = S.calls || {}; corpCover(d, p, msgs);
   if (SEASON.delist && SEASON.delist.day === d) msgs.push(delistSettle(SEASON.delist.i, p[SEASON.delist.i]));
   STOCKS.forEach((s, i) => {
     const m = S.mar[s.id];
@@ -2437,6 +2557,8 @@ function openHelp() {
     <ul><li>每個人的準確度不一樣，而且不會告訴你。消息本的「消息來源戰績」會記下誰說中、誰落空。</li><li>大事件爆發前幾天，相關的人會先聽到風聲（例如記者、銀行襄理）。也有人會講根本不會發生的事。</li><li>阿財哥說要「照顧」某檔股票時，通常會先拉兩天、第三天開始倒貨。</li></ul>
     <h4>3. 現股、融資、融券</h4>
     <ul><li><b>現股</b>：用自己的錢買賣，1 張＝1000 股。</li><li><b>融資</b>：自備 4 成、借 6 成買股票，每天付利息。漲了賺得多，跌了賠得快。</li><li><b>融券</b>：繳 9 成保證金，先借股票來賣，跌了再買回來賺差價。</li><li>維持率收盤低於 130% 會被強制了結（斷頭）。漲停買不到、跌停賣不掉，跌停時也不能放空。</li></ul>
+    <h4>看量、軋空、除權息</h4>
+    <ul><li><b>爆量</b>：成交量是前 5 天平均的 ${HOT} 倍以上。爆量但股價沒動，可能是主力在吃貨，接著連拉幾天；也可能是假動作。連漲之後爆量收黑，多半是在出貨。</li><li><b>軋空</b>：券資比高，代表很多人放空。空單多的股票如果突然爆量，放空的人會搶著回補，股價可能連續漲停。</li><li><b>除權息</b>：前一天收盤還持有，就能領股利，股價同時按參考價調低；漲回原來的價位叫「填息」。除權息前融券要強制回補（遊戲簡化為前 2 天）。</li><li><b>股東會</b>：前一天收盤持有至少 1 張，可以領紀念品，還會聽到公司的展望。</li></ul>
     <h4>4. 漲跌幅與政策突發事件</h4>
     <ul><li>一開始漲跌幅限制是 7%。每天都有小機率發生「制度改革」，從此放寬成 10%（改編自 2015 年）。</li><li>連續兩天大跌超過 11% 時，主管機關有機會出手：接下來 5 天跌幅縮小為 3.5%，並暫停平盤以下融券放空（改編自 2008 年金融海嘯）。</li><li>看盤畫面下方會寫今天的漲跌幅限制。</li></ul>
     <h4>5. 股票類型</h4>
@@ -2446,7 +2568,7 @@ function openHelp() {
     <h4>7. 事件卡與歷史小百科</h4>
     <p>每個月會從真實歷史改編的事件裡抽 5 張，隨機排列，包括 1987 黑色星期一、1979–1981 聯準會暴力升息、1995–1996 台海飛彈危機、1997 亞洲金融風暴、2023–2024 AI 浪潮等。爆發時會出現「號外」，消息本的「歷史小百科」記錄它改編自哪一段歷史。地下投資公司每個月一定會倒，別把錢放太久。</p>
     <h4>8. 身分晉升</h4>
-    <p><b>結局</b>：故事共 ${FINAL_SEASON} 個月，第 ${FINAL_SEASON} 個月（${yearOf(FINAL_SEASON)} 年）結束時，總資產 ${wan(winNet())} 以上是成功結局、低於本金 ${wan(START_CASH)} 是失敗結局，中間是普通結局。中途當上證券大亨會提早迎來成功結局，總資產跌破 ${BROKE_NET / 1e4} 萬 則提早失敗。結局之後可以繼續自由遊玩。本局共 ${FINAL_SEASON} 個月、每個月 ${DAYS} 天。</p>
+    <p><b>結局</b>：故事共 ${FINAL_SEASON} 個月，第 ${FINAL_SEASON} 個月（${yearOf(FINAL_SEASON)} 年）結束時，總資產 ${wan(winNet())} 以上是成功結局、低於本金 ${wan(START_CASH)} 是失敗結局，中間是普通結局。中途當上證券大亨會提早迎來成功結局，總資產跌破 ${BROKE_NET / 1e4} 萬 則提早失敗。結局之後可以繼續自由遊玩。本局共 ${FINAL_SEASON} 個月、每個月 ${DAYS} 個交易日（週末和假日直接跳過，只有颱風假會休市）。</p>
     <p>${RANKS.map(r => `${r.name}（${wan(r.min)}）`).join(' → ')}。大哥大一支 ${wan(PHONE_PRICE)}，買了以後在哪裡都能下單。</p>
     <h4>挑戰、對手與特權</h4>
     <ul><li><b>消息戰績</b>：同一個人的消息驗證滿 5 次，消息本和他頭上的名字會標出「可信 ◎」或「反指標 ✕」，戰績跨月累積。</li>
@@ -2647,7 +2769,7 @@ function showSummary() {
       <p style="margin:6px 0;font-size:14px">今天走了 <b>${Math.floor(S.stepsDay || 0).toLocaleString('zh-TW')}</b> 步。</p>
       <p style="margin:6px 0;font-size:14px">今日強勢：${moves.slice(0, 3).map(([s, x]) => `<b class="${cls(x)}">${s.name} ${pct(x)}</b>`).join('、')}</p>
       <p style="margin:6px 0;font-size:14px">今日弱勢：${moves.slice(-3).reverse().map(([s, x]) => `<b class="${cls(x)}">${s.name} ${pct(x)}</b>`).join('、')}</p>
-      ${(GAME.marginMsgs || []).map(m => `<p style="margin:6px 0;font-size:14px" class="down">⚠ ${m}</p>`).join('')}
+      ${tapeLine(d)}${(GAME.marginMsgs || []).map(m => `<p style="margin:6px 0;font-size:14px" class="down">⚠ ${m}</p>`).join('')}
       ${rivalLine(d)}${ok + no ? `<p style="margin:6px 0;font-size:14px">今天驗證的消息：應驗 ${ok} 則、落空 ${no} 則（消息本裡看得到是誰說的）</p>` : ''}
       <p class="note">下午到晚上可以繼續打聽明天的消息。</p>
       <div style="display:flex;justify-content:flex-end"><button class="btn pri" id="sumOk">繼續</button></div>`;
@@ -2695,7 +2817,7 @@ async function endDay() {
   checkRank(); bondDecay(); moreDayEnd();
   if (!S.ended && netWorth() < BROKE_NET) await playEnding('broke');
   else if (!S.ended && S.rank === RANKS.length - 1) await playEnding('tycoon');
-  S.day++; GAME.dayPath = null; S.stepsDay = 0; ipoDraw();
+  S.day++; GAME.dayPath = null; S.stepsDay = 0; ipoDraw(); if (S.day <= DAYS) corpMorning();
   if (S.day > DAYS) { if (!S.ended && S.season >= FINAL_SEASON) await playEnding(endingKind(netWorth())); await seasonEnd(); }
   if (S.day === 1) S.netHist = [];
   TIME.min = 6 * 60; lastPhase = 'pre'; MK.prices = null; S.dayStartNet = netWorth();
@@ -3207,13 +3329,14 @@ let trSec = 'all';
 const isWatch = i => !!(SEASON.delist && SEASON.delist.i === i && curDay() >= SEASON.delist.warn);
 const isNewStock = i => !!(STOCKS[i].ipo && SEASON.from[i] <= curDay() && curDay() < SEASON.from[i] + 5);
 const hasPos = id => !!(S.hold[id] || S.mar[id] || S.sht[id]);
-function stockTags(i) { return (isNewStock(i) ? '<span class="tagN">新股</span>' : '') + (isWatch(i) ? '<span class="tagW">全額交割</span>' : ''); }
+function stockTags(i) { return (isNewStock(i) ? '<span class="tagN">新股</span>' : '') + (isWatch(i) ? '<span class="tagW">全額交割</span>' : '') + tapeTags(i); }
 function secBar() {
   const secs = [...new Set(STOCKS.filter((s, i) => listedNow(i)).map(s => s.sector))];
-  return `<div class="qtyBar secBar"><span>族群</span>${[['all', '全部'], ['mine', '我的持股']].concat(secs.map(x => [x, x])).map(([v, t]) => `<button class="tab ${trSec === v ? 'on' : ''}" data-sec="${v}">${t}</button>`).join('')}</div>`;
+  return `<div class="qtyBar secBar"><span>族群</span>${[['all', '全部'], ['mine', '我的持股'], ['hot', '爆量'], ['sq', '空單多']].concat(secs.map(x => [x, x])).map(([v, t]) => `<button class="tab ${trSec === v ? 'on' : ''}" data-sec="${v}">${t}</button>`).join('')}</div>`;
 }
 function rowShown(s, i) {
   const mine = hasPos(s.id); if (!listedNow(i) && !mine) return false;
+  if (trSec === 'hot') return isHot(i); if (trSec === 'sq') return shortNow(i) >= SHORTY;
   return trSec === 'all' || (trSec === 'mine' ? mine : s.sector === trSec);
 }
 
@@ -3283,6 +3406,7 @@ function listNews(d) {
   const out = [];
   for (const x of SEASON.ipos || []) { const s = STOCKS[x.i]; if (d === Math.max(1, x.day - 5)) out.push(`新股 ${s.name}（${s.sector}）將在第 ${x.day} 天掛牌，承銷價 ${x.price} 元，證券行開放申購抽籤`); if (d === x.day) out.push(`新股 ${s.name} 今天掛牌上市`); }
   const dl = SEASON.delist; if (dl) { const s = STOCKS[dl.i]; if (d === dl.warn) out.push(`${s.name}財報虧損、會計師出具保留意見，今天起打入全額交割股，不能融資融券`); if (d === dl.day) out.push(`${s.name}今天是最後交易日，收盤後終止上市，持股以收盤價清算`); }
+  out.push(...tapeNews(d));
   const who = NPCS.filter(n => n.appear && n.appearNote && irregular(n.id, n.appearP)).map(n => n.appearNote);
   return out.map(t => `<p><b>證券新聞</b>：${t}</p>`).join('') + (who.length ? `<p><b>今日動態</b>：${who.join('；')}</p>` : '');
 }
@@ -3525,7 +3649,7 @@ const ROOMS = {
   },
   home: {
     name: '住處', place: 'home', get w() { return [6, 8, 10, 13][houseTier()]; }, get d() { return [5, 6, 7, 9][houseTier()]; },
-    key: () => houseTier(),
+    key: () => houseTier() + '-' + souvN(),
     build(g, room) {
       const t = houseTier(), w = room.w, d = room.d, gb = new GB(), gl = new GB();
       shell(gb, w, d, [0xb99b74, 0xc9b28c, 0xd6c3a0, 0xe9e1d2][t], [0xd8cdb4, 0xe6dcc8, 0xf0e8d6, 0xf6f1e6][t]);
@@ -3537,6 +3661,8 @@ const ROOMS = {
       if (t >= 1) { gb.box(0.25, 0.12, 0.2, 0xd7263d, w / 2 - 0.8, 0.82, -d / 2 + 0.55); }                                   // 家用電話
       if (t >= 2) { gb.box(2.2, 0.5, 0.9, 0x5a3b2a, 0, 0.25, 0.6); gb.box(2.2, 0.5, 0.2, 0x5a3b2a, 0, 0.6, 1.0); room.obs.push({ x: 0, z: 0.7, w: 2.4, d: 1.1 }); } // 沙發
       if (t >= 3) { gb.box(1.6, 1.1, 0.6, 0x111111, -w / 2 + 1.2, 0.55, d / 2 - 1.6); room.obs.push({ x: -w / 2 + 1.2, z: d / 2 - 1.6, w: 1.8, d: 0.8 }); gl.sph(0.5, 0xfff2b0, 0, 3.6, 0, 1.4, 0.6, 1.4, 8); gb.cyl(0.03, 0.03, 0.6, 0xc8a02f, 0, 3.95, 0); } // 鋼琴、水晶燈
+      // 右邊牆上的架子：擺股東會紀念品，收集越多越滿
+      { const n = souvN(), z0 = 0.4 - d / 4; for (let r = 0; r < 3; r++) gb.box(0.34, 0.05, 1.9, 0x8f6b48, w / 2 - 0.2, 1.1 + r * 0.5, z0); for (const z of [-0.93, 0.93]) gb.box(0.34, 1.35, 0.05, 0x6b4a3a, w / 2 - 0.2, 1.6, z0 + z); for (let k = 0; k < Math.min(24, n); k++) { const y = 1.13 + (k / 8 | 0) * 0.5, z = z0 - 0.77 + (k % 8) * 0.22, c = [0xd7263d, 0x2b7f86, 0xf2c14e, 0xf4efe4, 0x5f9e6a, 0x7fb3d6, 0xe8742b][k * 5 % 7]; if (k % 3 === 0) gb.cyl(0.07, 0.06, 0.18, c, w / 2 - 0.2, y + 0.09, z, 10); else if (k % 3 === 1) gb.box(0.14, 0.16, 0.13, c, w / 2 - 0.2, y + 0.08, z); else gb.sph(0.085, c, w / 2 - 0.2, y + 0.085, z, 1, 1, 1, 8); } }
       for (let k = 0; k < [1, 1, 2, 3][t]; k++) gb.box(1.2, 1.2, 0.05, 0x9fd6e8, -w / 2 + 2.8 + k * 2.4, 2.2, -d / 2 + 0.03);  // 窗
       g.add(gb.mesh(true)); g.add(new THREE.Mesh(gl.geometry(), GLOW));
       sign(g, ['我的戰績', '成就・公司圖鑑'], 0, 2.2, -d / 2 + 0.12, 1.4, 0.8, '#f3e7cc', '#2b2622');
@@ -3927,7 +4053,7 @@ const PROFILE = {
 };
 function dexSeen(id, traded) { S.dex = S.dex || {}; const e = S.dex[id] || (S.dex[id] = { t: 0 }); if (traded) e.t++; }
 function dexHTML() {
-  const seen = Object.keys(S.dex || {}).length; let h = `<div class="sum">已認識 <b>${seen}/${STOCKS.length}</b> 家公司（聽過明牌或買賣過就會收錄）</div>`;
+  const seen = Object.keys(S.dex || {}).length; let h = `<div class="sum">已認識 <b>${seen}/${STOCKS.length}</b> 家公司（聽過明牌或買賣過就會收錄）</div>` + souvHTML();
   const secs = [...new Set(STOCKS.map(s => s.sector))];
   for (const sec of secs) {
     h += `<h4 style="margin:10px 0 4px">${sec}</h4>`;
@@ -3941,10 +4067,10 @@ function dayChecks(d, dpl) {
   if (dpl > 0) achieve('profit');
   STOCKS.forEach((s, i) => {
     const long = ((S.hold[s.id] || {}).q || 0) + ((S.mar[s.id] || {}).q || 0);
-    if (long && d > 1) { const [, dn] = limits(SEASON.close[d - 2][i], d - 1); if (SEASON.close[d - 1][i] <= dn && SEASON.ret[d][i] >= 0.03) achieve('bounce'); }
+    if (long && d > 1) { const [, dn] = limits(refOf(d - 1)[i], d - 1); if (SEASON.close[d - 1][i] <= dn && SEASON.ret[d][i] >= 0.03) achieve('bounce'); }
     const t = S.sht[s.id]; if (t && (t.cost - SEASON.close[d][i]) / t.cost >= 0.1) achieve('short');
   });
-  if (NPCS.some(n => n.rel && hearts(n.id) >= 5)) achieve('bestie');
+  fillCheck(d); if (NPCS.some(n => n.rel && hearts(n.id) >= 5)) achieve('bestie');
 }
 
 /* ---------- 資產配置：現在的錢放在哪裡 ---------- */
@@ -4391,7 +4517,7 @@ async function deliverCargo(n, e) {
 // 送到的東西當天就留在對方身邊
 function leaveGift(n, b) {
   n.gift = b; const rt = new V3().crossVectors(n.dir, n.fwd); let d = null;
-  for (const a of [0.75, -0.75, 0.95, -0.95]) { const q = n.dir.clone().addScaledVector(rt, a / R).normalize(); if (!COLLIDERS.some(c => angDist(c.d, q) < c.r + b.r * 0.6) && roadDist(q) > ROAD_W + 0.15) { d = q; break; } }
+  for (const a of [0.75, -0.75, 0.95, -0.95]) { const q = n.dir.clone().addScaledVector(rt, a / R).normalize(); if (!COLLIDERS.some(c => angDist(c.d, q) < c.r + b.r * 0.6) && !solidAt(q, b.r * 0.6) && roadDist(q) > ROAD_W + 0.15) { d = q; break; } }
   b.put(d || n.dir.clone().addScaledVector(rt, 0.75 / R).normalize(), 0.2);
 }
 /* ---------- 路上：撞到人或牆、抱著酒瓶跑、淋雨 ---------- */
@@ -4516,6 +4642,151 @@ function streetSound(dt, wet, gnd) {
   if (rainN) rainN.g.gain.setTargetAtTime(on ? (gnd ? underRoof(PL.dir) ? 0.09 : 0.16 : 0.03) : 0, AU.ctx.currentTime, 0.4);
   if (gnd && PL.speed > 1.2 && S.sfx) { footT -= dt * (0.9 + PL.speed * 0.36); if (footT < 0) { footT = 1; const t = AU.ctx.currentTime; noiseHit(t, 0.05, wet ? 1500 : roadDist(PL.dir) < ROAD_W ? 420 : 640, 0.13 + loadKg() * 0.01, wet ? 'bandpass' : 'lowpass'); } }
 }
+/* =========================================================
+   tape：看盤畫面的量比與券資比、軋空、除權息、股東會紀念品
+   ========================================================= */
+const HOT = 2.2, SHORTY = 30;   // 量比達到幾倍算爆量、券資比（%）多少以上算空單偏多
+LIFE_KEEP.push('souv', 'souvDue', 'divSum');
+
+/* ---------- 量比：盤中用「到目前為止的量」推估，越接近收盤越準；開盤前看昨天的 ---------- */
+function vrNow(i) {
+  const d = S.day, ph = PHASE(); if (!listed(i, d)) return null;
+  if (ph === 'pre' || (ph === 'open' && MK.k < 1)) return d > 1 && listed(i, d - 1) && !isClosed(d - 1) ? { r: volRatio(i, d - 1), old: true, d: d - 1 } : null;
+  if (isClosed(d)) return null;
+  const t = ph === 'open' ? clamp(MK.k / TICKS, 0, 1) : 1, e = mulberry32((SEASON.seed + d * 977 + i * 31) >>> 0)() - 0.5;
+  return { r: volRatio(i, d) * (1 + e * 0.7 * (1 - t)), old: false, d };
+}
+const isHot = i => { const v = vrNow(i); return !!v && v.r >= HOT; };
+// 券資比是收盤後才公布的，盤中看到的是前一天的數字
+function shortNow(i) { const ph = PHASE(), d = ph === 'post' || ph === 'night' ? S.day : S.day - 1; return SEASON.short[Math.max(0, d)][i]; }
+function volCell(i) {
+  const v = vrNow(i), q = shortNow(i); let h = '';
+  if (v) h += `<span class="sec vr ${v.r >= HOT ? 'hot' : ''}">${v.old ? '昨量' : '量'} ${v.r.toFixed(1)} 倍</span>`;
+  if (trMode === 'sht' && !isWatch(i)) h += `<span class="sec vr ${q >= SHORTY ? 'sq' : ''}">券資比 ${q.toFixed(0)}%</span>`;
+  return h;
+}
+function tapeTags(i) {
+  const c = corpOf(i), q = shortNow(i);
+  return (isHot(i) ? '<span class="tagV">爆量</span>' : '') + (q >= SHORTY && !isWatch(i) ? `<span class="tagQ">券資比 ${q.toFixed(0)}%</span>` : '') + (c && S.day <= c.ex ? `<span class="tagD">${S.day === c.ex ? '今天' + exName(c) : `第 ${c.ex} 天${exName(c)}`}</span>` : '');
+}
+// 走勢圖下方的量柱
+function chartVol() {
+  const i = STOCKS.findIndex(s => s.id === chSel); if (i < 0 && chSel !== 'idx') return null;
+  const live = PHASE() === 'open' && MK.path, d = S.day;
+  if (chRange === 'today') {
+    if (i < 0) return null; const n = live ? MK.k : TICKS, r = mulberry32((SEASON.seed * 3 + d * 53 + i * 7) >>> 0), v = [];
+    for (let k = 0; k <= TICKS; k++) { const x = k / TICKS * 2 - 1, g = (1 + 1.8 * x * x) * (0.5 + r()); if (k <= n) v.push({ v: g, hot: false }); } return v;
+  }
+  const v = [{ v: 0 }];
+  for (let k = 1; k <= d; k++) {
+    if (k === d && (PHASE() === 'pre' || isClosed(d))) { v.push({ v: 0 }); continue; }
+    v.push(i < 0 ? { v: volumeOf(k) * (k === d && live ? Math.max(0, MK.k) / TICKS : 1) } : { v: SEASON.vf[k][i] * (k === d && live ? Math.max(0, MK.k) / TICKS : 1), hot: listed(i, k) && !isClosed(k) && (k < d || !live) && volRatio(i, k) >= HOT });
+  }
+  return v;
+}
+
+/* ---------- 除權息與股東會 ---------- */
+const exName = c => c.cash && c.stk ? '除權息' : c.stk ? '除權' : '除息';
+const corpOf = i => SEASON.corp.find(c => c.i === i && S.day >= c.ann && S.day <= c.ex);
+const divText = c => [c.cash ? `配息 ${+c.cash.toFixed(1)} 元` : '', c.stk ? `配股 ${+(c.stk * 10).toFixed(1)} 元` : ''].filter(Boolean).join('、');
+let corpOpen = null;
+function corpBox() {
+  const L = SEASON.corp.filter(c => S.day >= c.ann && S.day <= c.ex); if (!L.length) return '';
+  const open = corpOpen === null ? !NARROW() : corpOpen;
+  return `<div class="sum corpBox"><button class="btn" data-corp>除權息・股東會行事曆（${L.length} 檔）${open ? '▴' : '▾'}</button>${open ? L.map(c => { const s = STOCKS[c.i]; return `<span><b>${s.name}</b>　${divText(c)}　${S.day < c.meet ? `<b>第 ${c.meet} 天</b>股東會（前一天收盤持有就有紀念品）　` : ''}<b>第 ${c.ex} 天</b>${exName(c)}（前一天收盤持有就能領）　近 5 年填息 <b>${c.past}</b> 次${S.day <= c.cover ? `　融券要在<b>第 ${c.cover} 天</b>收盤前回補` : ''}</span>`; }).join('') : ''}</div>`;
+}
+// 除權息前停止融券賣出（從最後回補日的隔天到除權息前一天）
+const shortBan = i => SEASON.corp.find(c => c.i === i && S.day > c.cover && S.day < c.ex);
+// 早上：發股利、寄股東會通知、提醒回補期限（換日時呼叫一次）
+function corpMorning() {
+  const d = S.day, own = id => ((S.hold[id] || {}).q || 0) + ((S.mar[id] || {}).q || 0);
+  for (const c of SEASON.corp) {
+    const s = STOCKS[c.i], q = own(s.id);
+    if (c.meet === d && q) { S.souvDue = S.souvDue || {}; S.souvDue[s.id] = 1; meetingTip(c); }
+    if (c.ex === d && q) {
+      let cash = 0, more = 0; const ref = refOf(d)[c.i];
+      for (const rec of [S.hold[s.id], S.mar[s.id]]) if (rec && rec.q) {
+        const n = Math.floor(rec.q * c.stk + 1e-9), odd = rec.q * c.stk - n; cash += rec.q * LOT * c.cash + odd * LOT * ref; more += n;   // 不滿一張的配股折成現金
+        rec.cost = (rec.cost - c.cash) / (1 + c.stk); rec.q += n;
+      }
+      S.cash += cash; S.divSum = (S.divSum || 0) + cash; S.fillW = S.fillW || {}; S.fillW[s.id] = SEASON.close[d - 1][c.i];
+      toast(`<b>${s.name}${exName(c)}</b>：領到股利 ${money(Math.round(cash))} 元${more ? `，另外配股 ${more} 張` : ''}。股價從參考價 ${ref.toFixed(2)} 元起算，均價也跟著調整`); sfx('coin');
+    }
+    if (S.sht[s.id] && (c.cover === d || c.cover === d + 1)) toast(`<b>回補提醒</b>：${s.name}要${exName(c)}，融券最晚${c.cover === d ? '今天' : `第 ${c.cover} 天`}收盤前回補，不然會被強制回補`);
+  }
+}
+// 股東會上公司講的展望：放進消息本，八成五會說中
+function meetingTip(c) {
+  const d = S.day; if (d + 1 > DAYS) return; const s = STOCKS[c.i], act = SEASON.ret[d + 1][c.i] >= 0 ? 1 : -1, dir = mulberry32((SEASON.seed + d * 71 + c.i) >>> 0)() < 0.85 ? act : -act;
+  S.rumors.push({ kind: 'tip', stock: s.id, dir, text: dir > 0 ? `${s.name}董事長在股東會上說，接單比預期好，下半年很有信心。明天可能會漲。` : `${s.name}在股東會上坦白說，成本壓力不小，獲利會受影響。明天可能會跌。`, resolve: d + 1, day: d, npcName: '股東會' });
+  dexSeen(s.id); $('noteBadge').classList.remove('hide');
+}
+// 收盤：到了最後回補日還沒回補的融券，用收盤價強制回補
+function corpCover(d, p, msgs) {
+  for (const c of SEASON.corp) {
+    const s = STOCKS[c.i], t = S.sht[s.id]; if (c.cover !== d || !t) continue;
+    const pl = (t.cost - p[c.i]) * t.q * LOT; S.cash += t.margin + t.proceeds - t.q * LOT * p[c.i] * (1 + FEE); delete S.sht[s.id]; delete (S.calls || {})[s.id + ':sht'];
+    msgs.push(`${s.name}第 ${c.ex} 天${exName(c)}，你的融券 ${t.q} 張已依規定用收盤價 ${p[c.i].toFixed(2)} 元強制回補，${pl >= 0 ? '賺' : '賠'} ${money(Math.abs(Math.round(pl)))} 元`);
+  }
+}
+// 填息：領完股利後，股價漲回除權息前的價位
+function fillCheck(d) {
+  for (const id in S.fillW || {}) {
+    const i = STOCKS.findIndex(s => s.id === id); if (!S.hold[id] && !S.mar[id]) { delete S.fillW[id]; continue; }
+    if (SEASON.close[d][i] >= S.fillW[id]) { toast(`<b class="up">填息成功！</b>${SBY[id].name}漲回除權息前的 ${S.fillW[id].toFixed(2)} 元，股利算是真的賺到了`); delete S.fillW[id]; achieve('fill'); }
+  }
+}
+
+/* ---------- 股東會紀念品 ---------- */
+const SOUV = {
+  fin: '純銀存錢筒', bnk: '小豬撲滿', ins: '折疊雨傘', tel: '造型電話卡', gas: '瓦斯公司圍裙', food: '泡麵碗', sug: '方糖罐', milk: '玻璃牛奶瓶', tex: '花布包巾', gar: '純棉毛巾',
+  pla: '保鮮盒組', chm: '洗衣粉', stl: '不鏽鋼碗', cem: '水泥紙鎮', shp: '貨櫃模型', sea: '船錨鑰匙圈', con: '捲尺', est: '小房子時鐘', dept: '百貨禮券夾', ele: '計算機',
+  pcb: '電路板書籤', mot: '迷你電風扇', fab: '晶圓造型杯墊', pkg: '收納盒', srv: '滑鼠墊', net: '網路線收納帶', bio: '護手霜', med: '急救包',
+  ipo1: '電腦桌曆', ipo2: '小夜燈', ipo3: '矽晶圓吊飾', ipo4: '維他命盒', ipo5: '飛機模型', ipo6: '名片盒',
+};
+const souvN = () => Object.keys(S.souv || {}).length;
+// 打開看盤畫面時，小美把代領的紀念品交給你
+function claimSouv() {
+  for (const id in S.souvDue || {}) {
+    delete S.souvDue[id]; S.souv = S.souv || {}; const first = !S.souv[id]; S.souv[id] = (S.souv[id] || 0) + 1; sfx('done');
+    toast(`小美幫你代領了${SBY[id].name}的股東會紀念品：<b>${SOUV[id] || '紀念杯'}</b>${first ? `（收集 ${souvN()} 種，擺在你家的架子上）` : '（又一份）'}`);
+  }
+  if (souvN() >= 5) achieve('souv');
+}
+function souvHTML() {
+  const own = STOCKS.filter(s => (S.souv || {})[s.id]);
+  return `<h4 style="margin:4px 0 6px">股東會紀念品（${own.length}/${STOCKS.length}）</h4>` + (own.length ? `<div class="souv">${own.map(s => `<span><b>${SOUV[s.id]}</b><small>${s.name}${S.souv[s.id] > 1 ? ` ×${S.souv[s.id]}` : ''}</small></span>`).join('')}</div>` : '<p class="note" style="margin-top:0">股東會前一天收盤時持有至少 1 張，就能領到那家公司的紀念品。哪一天開會看早報，或看盤畫面的行事曆。</p>') + (S.divSum ? `<p class="note">到目前為止共領到股利 ${money(Math.round(S.divSum))} 元。</p>` : '');
+}
+
+/* ---------- 早報、收盤摘要 ---------- */
+function tapeNews(d) {
+  const out = [];
+  for (const c of SEASON.corp) {
+    const n = STOCKS[c.i].name;
+    if (d === c.ann) out.push(`${n}公布股利：${divText(c)}。第 ${c.meet} 天開股東會，第 ${c.ex} 天${exName(c)}；融券最晚第 ${c.cover} 天回補`);
+    else if (d === c.ex) out.push(`${n}今天${exName(c)}，${divText(c)}，平盤價改為參考價 ${refOf(d)[c.i].toFixed(2)} 元`);
+  }
+  for (const q of SEASON.squeezes) { const n = STOCKS[q.i].name; if (q.ok && (d === q.t0 + 1 || d === q.t0 + 2) && SEASON.ret[d - 1][q.i] > 0.04) out.push(d === q.t0 + 1 ? `${n}空單搶著回補，昨天股價大漲，市場議論軋空行情` : `${n}軋空行情延燒，放空的人叫苦連天`); }
+  return out;
+}
+function tapeLine(d) {
+  if (isClosed(d)) return ''; const L = STOCKS.map((s, i) => i).filter(i => listed(i, d) && listed(i, d - 1));
+  const hot = L.map(i => [i, volRatio(i, d)]).filter(x => x[1] >= HOT).sort((a, b) => b[1] - a[1]).slice(0, 3), sq = L.map(i => [i, SEASON.short[d][i]]).filter(x => x[1] >= SHORTY).sort((a, b) => b[1] - a[1]).slice(0, 2);
+  let h = '';
+  if (hot.length) h += `<p style="margin:6px 0;font-size:14px">今日爆量：${hot.map(([i, v]) => `<b>${STOCKS[i].name}</b> ${v.toFixed(1)} 倍（<span class="${cls(SEASON.ret[d][i])}">${pct(SEASON.ret[d][i])}</span>）`).join('、')}</p>`;
+  if (sq.length) h += `<p style="margin:6px 0;font-size:14px">空單最多：${sq.map(([i, v]) => `<b>${STOCKS[i].name}</b> 券資比 ${v.toFixed(0)}%`).join('、')}</p>`;
+  if (hot.length && (S.tapeHint || 0) < 4) { S.tapeHint = (S.tapeHint || 0) + 1; h += '<p class="note" style="margin:4px 0">爆量卻沒什麼漲跌，可能有人在偷偷吃貨，也可能只是假動作；連漲之後爆量收黑，多半是主力在出貨。</p>'; }
+  else if (sq.length && (S.sqHint || 0) < 3) { S.sqHint = (S.sqHint || 0) + 1; h += '<p class="note" style="margin:4px 0">券資比高代表很多人在放空。空單多、又突然爆量，就要小心「軋空」：放空的人搶著買回來，股價反而大漲。</p>'; }
+  return h;
+}
+
+/* ---------- 賣出時的成就：搭上主力的車、軋空列車 ---------- */
+function tapeSold(id, mode, gain, since) {
+  if (mode === 'sht' || gain < 0.1 || since == null) return; const i = STOCKS.findIndex(s => s.id === id), d = S.day;
+  if (SEASON.pumps.some(p => p.stock === id && since >= p.day - 3 && since <= p.day && d <= p.day + 4)) achieve('tape');
+  if (SEASON.squeezes.some(q => q.ok && q.i === i && since >= q.t0 - 3 && since <= q.t0 + 1 && d <= q.t0 + 5)) achieve('squeeze');
+}
+ACH.splice(3, 0, ['tape', '搭上主力的車', '在主力拉抬前買進，賺 10% 以上賣出'], ['squeeze', '軋空列車', '軋空行情中做多，賺 10% 以上賣出'], ['fill', '填息', '領完股利後，股價漲回除權息前的價位'], ['souv', '股東會常客', '收集 5 種股東會紀念品']);
 /* ---------- 聲音 ---------- */
 const AU = { ctx: null };
 function initAudio() {
@@ -4705,7 +4976,7 @@ async function startGame(cont, state, opts) {
   const prevLen = (S && S.len) || 20, prevTotal = (S && S.total) || 6, prevDiff = (S && S.diff) || 'normal'; $('newBox').classList.add('hide');
   DLG.hide(); ['trade', 'notes', 'help', 'saves', 'sum', 'ext'].forEach(id => $(id).classList.add('hide')); GAME.busy = false; GAME.ending = false; GAME.paused = false; $('pauseTag').classList.add('hide'); $('bPause').classList.remove('on');
   $('fade').style.opacity = 1; await wait(600);
-  if (state) { S = Object.assign(S0(), JSON.parse(JSON.stringify(state))); TIME.min = S.min || 360; cont = true; }
+  if (state) { S = Object.assign(S0(), JSON.parse(JSON.stringify(state)), { mk: state.mk || 0 }); TIME.min = S.min || 360; cont = true; }
   else if (cont && loadGame()) { TIME.min = S.min || 360; } else { S = S0(); TIME.min = 6 * 60; const o = opts || { len: prevTotal ? 20 : prevLen, total: prevTotal, diff: prevDiff, base: Math.random() * 2000000000 | 0 }; S.diff = o.diff || 'normal'; S.len = o.len; S.total = o.total; S.base = o.base; S.seed = seasonSeed(o.base, 1); S.tut = 0; }
   const hadPref = loadSoundPref(); syncTotal(); assignTypes(); genSeason(S.seed); applyPerks();
   for (const k in IN.groups) IN.groups[k].visible = false; IN.id = null; PLACE_BY.home.name = HOUSES[houseTier()].place; applyWeatherOverrides();

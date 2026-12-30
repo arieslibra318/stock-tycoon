@@ -9,6 +9,11 @@ const COLLIDERS = [];
 // 實心的方塊（房子、廟、銅像底座）：人走不進去，鏡頭也不能鑽進去。CROWNS 是樹冠，CAMBOX 是廟的屋頂，都只擋鏡頭
 const SOLID = [], CAMBOX = [], CROWNS = [], TEMPLE_S = 14.2;
 function addSolid(m, b) { const x = new V3(), y = new V3(), z = new V3(); m.extractBasis(x, y, z); const o = new V3().setFromMatrixPosition(m), s = Object.assign({ inv: new THREE.Matrix4().copy(m).invert(), ax: [x, y, z], y1: 9, cam: b.z1 }, b); s.c = o.clone().addScaledVector(y, s.y1 / 2).addScaledVector(z, (s.z0 + s.cam) / 2); s.e = [s.hw, s.y1 / 2, (s.cam - s.z0) / 2]; s.d = o.clone().normalize(); s.r = Math.hypot(s.hw, Math.max(-s.z0, s.cam)) + 0.5; return s; }
+// 街道物件（攤車、電話亭、長椅…）：貼著外形的小方塊，只擋人、不擋鏡頭
+function propBox(m, hw, hd, x = 0, z = 0, ry = 0) { SOLID.push(addSolid(m.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z)), { hw, z0: -hd, z1: hd, y1: 1.2, nocam: true, prop: true })); }
+// 這個位置有沒有東西擋著（pad＝預留的距離）
+const _so = new V3();
+function solidAt(d, pad, noProp) { return SOLID.some(s => { if (noProp && s.prop || s.d.dot(d) < 0.9) return false; _so.copy(d).multiplyScalar(R).applyMatrix4(s.inv); return Math.abs(_so.x) < s.hw + pad && _so.z < s.z1 + pad && _so.z > s.z0 - pad; }); }
 // 兩個方塊有沒有疊到（分離軸定理）
 function solidHit(A, B) {
   const t = B.c.clone().sub(A.c), axes = [...A.ax, ...B.ax]; for (const a of A.ax) for (const b of B.ax) { const x = a.clone().cross(b); if (x.lengthSq() > 1e-5) axes.push(x.normalize()); }
@@ -18,7 +23,7 @@ const shopSolid = (road, s, side, w, fl, d) => { const sl = slot(road, s, side, 
 // 轉角的房子縮短深度，不要插進另一條路的房子裡（房子正面的位置不變）
 function fitDepth(road, s, side, w, fl) {
   const inner = Math.min(Math.abs(s), Math.PI * R - Math.abs(s)) - w / 2; let d = road === 'E' && inner < OFF + D + 0.4 ? 4.2 : D;
-  for (; d > 1.9; d -= 0.2) { const b = shopSolid(road, s, side, w + 0.1, fl, d + 0.1); if (!SOLID.some(o => !(o.road === road && o.side === side) && o.d.dot(b.d) > 0.75 && solidHit(o, b))) break; }
+  for (; d > 1.9; d -= 0.2) { const b = shopSolid(road, s, side, w + 0.1, fl, d + 0.1); if (!SOLID.some(o => !o.prop && !(o.road === road && o.side === side) && o.d.dot(b.d) > 0.75 && solidHit(o, b))) break; }
   return d;
 }
 const LAMPS = [], HANGS = [];   // HANGS：直立招牌的位置，鏡頭要閃開
@@ -81,15 +86,17 @@ function mScooter(gb, x, z, col) {
   gb.box(0.5, 0.04, 0.04, 0x333333, x, 0.8, z + 0.34); gb.sph(0.06, 0xfff2b0, x, 0.68, z + 0.42, 1, 1, 0.6, 6);
   for (const zz of [0.34, -0.32]) gb.cyl(0.15, 0.15, 0.09, 0x222222, x, 0.15, z + zz, 10, 0, 0, Math.PI / 2);
 }
+// 地面是球面，房子是平的：離房子中心越遠，地面就越低。地板、機車、柱腳都要跟著往下
+const sag = (x, z) => (x * x + z * z) / (2 * R);
 function mShop(w, fl, o = {}) {
   const D = o.d || DEPTH, sc = [], gb = new GB(), gl = new GB(), tile = o.tile || TILES[rnd() * TILES.length | 0];
-  gb.box(w, FLH, D - 1.5, 0x7d756b, 0, FLH / 2, -0.75);
+  gb.box(w, FLH + 1, D - 1.5, 0x7d756b, 0, FLH / 2 - 0.5, -0.75);
   if (o.open === true || (o.open !== false && rnd() < 0.6)) { gl.box(w * 0.82, FLH * 0.72, 0.05, 0xfff0d0, 0, 1.15, D / 2 - 1.48); for (let i = 0; i < 4; i++) gb.box(rr(0.4, 0.8), rr(0.3, 0.9), 0.5, [0xd7263d, 0xf2c14e, 0x2b7f86, 0xffffff][i], -w / 3 + i * w / 5, 0.35, D / 2 - 1.9); }
   else { gb.box(w * 0.86, FLH * 0.86, 0.06, 0xa9adb0, 0, FLH * 0.43, D / 2 - 1.47); for (let k = 0; k < 6; k++) gb.box(w * 0.86, 0.03, 0.08, 0x888c8f, 0, 0.3 + k * 0.32, D / 2 - 1.45); }
   gb.box(w, 0.22, 1.5, tile, 0, FLH - 0.11, D / 2 - 0.75);
-  for (const s of [-1, 1]) gb.box(0.42, FLH, 0.42, tile, s * (w / 2 - 0.21), FLH / 2, D / 2 - 0.21);
-  gb.box(w, 0.06, 1.5, 0xb85c4a, 0, 0.03, D / 2 - 0.75);   // 騎樓地磚
-  if (rnd() < 0.6) { const n = 1 + (rnd() * Math.min(3, w / 1.4) | 0); for (let k = 0; k < n; k++) { const x = -w / 2 + 0.8 + k * ((w - 1.6) / Math.max(1, n - 1 || 1)); mScooter(gb, x, D / 2 - 1.15, SCOOTER_COL[rnd() * SCOOTER_COL.length | 0]); sc.push(x); } }
+  for (const s of [-1, 1]) gb.box(0.42, FLH + 1, 0.42, tile, s * (w / 2 - 0.21), FLH / 2 - 0.5, D / 2 - 0.21);
+  { const n = Math.ceil(w / 1.2), t = w / n, z = D / 2 - 0.75; for (let i = 0; i < n; i++) { const x = -w / 2 + (i + 0.5) * t; gb.box(t + 0.02, 0.06, 1.5, 0xb85c4a, x, 0.05 - sag(x, z), z, 0, z / R, -x / R); } }   // 騎樓地磚：分段順著地面彎
+  if (rnd() < 0.6) { const n = 1 + (rnd() * Math.min(3, w / 1.4) | 0); for (let k = 0; k < n; k++) { const x = -w / 2 + 0.8 + k * ((w - 1.6) / Math.max(1, n - 1 || 1)); const sb = new GB(); mScooter(sb, x, D / 2 - 1.15, SCOOTER_COL[rnd() * SCOOTER_COL.length | 0]); gb.merge(sb, new THREE.Matrix4().makeTranslation(0, 0.08 - sag(x, D / 2 - 1.15), 0)); sc.push(x); } }
   for (let f = 1; f < fl; f++) {
     const y0 = f * FLH;
     gb.box(w, FLH, D, tile, 0, y0 + FLH / 2, 0);
@@ -121,7 +128,7 @@ function placeBuilding(road, s, side, w, fl, o = {}) {
   if (o.hsign) addSignQuad(m, 0, FLH + 0.42, D / 2 + 0.08, Math.min(w * 0.92, 7.6), Math.min(w * 0.92, 7.6) / 4, 0, signCell(o.hsign, sc[0], sc[1], false, o.hsub));
   if (o.hsign && rnd() < 0.55) { const sw = Math.min(w * 0.92, 7.6) + 0.14, sh = sw / 4 + 0.14, nc = NEON_COL[rnd() * NEON_COL.length | 0], ng = new GB(), y = FLH + 0.42, z = D / 2 + 0.12; ng.box(sw, 0.05, 0.05, nc, 0, y + sh / 2, z); ng.box(sw, 0.05, 0.05, nc, 0, y - sh / 2, z); ng.box(0.05, sh, 0.05, nc, -sw / 2, y, z); ng.box(0.05, sh, 0.05, nc, sw / 2, y, z); NEONGB.merge(ng, m); }
   if (o.vsign !== false && fl >= 3) verticalSign(m, (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.3), FLH + 1.75, D / 2 + 0.5, o.vsign || SHOP_TXT[rnd() * SHOP_TXT.length | 0], sc[0], sc[1]);
-  for (const sx of [-1, 1]) COLLIDERS.push({ d: localToDir(m, sx * (w / 2 - 0.21), D / 2 - 0.21), r: 0.32 });
+  for (const sx of [-1, 1]) COLLIDERS.push({ d: localToDir(m, sx * (w / 2 - 0.21), D / 2 - 0.21), r: 0.2 });
   // 停在騎樓的機車：車頭、車尾各一個圓，人和東西都不會再穿過去
   for (const x of b.sc || []) for (const z of [0.22, -0.2]) { const d = localToDir(m, x, D / 2 - 1.15 + z); COLLIDERS.push({ d, r: 0.17 }); }
   SOLID.push(shopSolid(road, s, side, w, fl, D));
@@ -159,6 +166,33 @@ const WALK_IN = ROAD_W, WALK_OUT = 3.06, WALK_H = 0.1, ASPH_H = 0.02;
 const latOf = (p, rd) => Math.asin(clamp(p.dot(ROADS[rd].n), -1, 1)) * R;
 const isWalkway = p => { const a = Math.abs(latOf(p, 'E')), b = Math.abs(latOf(p, 'M')); return (a > WALK_IN && a < WALK_OUT && b > ROAD_W + 0.3) || (b > WALK_IN && b < WALK_OUT && a > ROAD_W + 0.3); };
 // 腳下的地面高度：馬路、人行道、騎樓各不相同，人和東西都站在這個高度上
+/* ---------- 走不過去的地方要看得出來：可行走範圍的邊緣如果沒有房子擋著，就補上圍牆、花台、樹籬或石欄杆 ---------- */
+function buildEdges() {
+  const r = mulberry32(4410), GR = [0x3f7a45, 0x5e9a52, 0x4e8a4a], PO = [0xd7263d, 0x2b7f86, 0xf2c14e, 0xe8789a, 0xf4efe4], L = 0.5; let k = 0;
+  const kinds = {
+    wall(gb) { gb.box(L + 0.04, 1.5, 0.16, 0xcdc3ae, 0, 0.7, 0); gb.box(L + 0.05, 0.08, 0.26, 0x8d877a, 0, 1.48, 0); gb.box(L + 0.05, 0.3, 0.2, 0x9d9382, 0, 0.1, 0); if (k % 5 === 0) gb.box(0.2, 1.62, 0.26, 0xb5ab96, 0, 0.75, 0); else if (r() < 0.3) gb.box(0.3, 0.42, 0.02, PO[r() * 5 | 0], 0, 0.86, 0.09, 0, 0, (r() - 0.5) * 0.12); },
+    planter(gb) { gb.box(L + 0.05, 0.5, 0.36, 0xb5654a, 0, 0.2, 0); gb.box(L + 0.06, 0.07, 0.44, 0xe0d6c2, 0, 0.47, 0); gb.sph(0.27, GR[k % 3], (r() - 0.5) * 0.1, 0.66, 0, 1.15, 0.9 + r() * 0.35, 0.75, 8); if (r() < 0.45) gb.sph(0.06, PO[r() * 4 | 0], (r() - 0.5) * 0.3, 0.86, 0.12, 1, 1, 1, 6); },
+    hedge(gb) { gb.box(L + 0.05, 0.22, 0.4, 0x8d877a, 0, 0.04, 0); gb.sph(0.36, GR[k % 3], 0, 0.45, 0, 1.0, 1.15 + r() * 0.2, 0.7, 8); },
+    rail(gb) { gb.box(L + 0.05, 0.16, 0.26, 0xb9b3a6, 0, 0.06, 0); gb.box(L + 0.05, 0.1, 0.12, 0xd8d2c4, 0, 0.82, 0); gb.box(L + 0.05, 0.07, 0.09, 0xc8402f, 0, 0.48, 0); if (k % 2 === 0) { gb.box(0.15, 1.0, 0.15, 0xd8d2c4, 0, 0.5, 0); gb.sph(0.09, 0xd8d2c4, 0, 1.05, 0, 1, 1, 1, 8); } } };
+  const put = (kind, d, fwd) => { const gb = new GB(); kinds[kind](gb); k++; const f = tangentize(fwd.clone(), d), x = new V3().crossVectors(d, f); CITY.merge(gb, matFrom(d, f, 0));
+    if ([[0, 0], [0.4, 0], [-0.4, 0], [0, -0.35], [0.3, -0.3], [-0.3, -0.3]].some(([u, v]) => walkable(d.clone().addScaledVector(x, u / R).addScaledVector(f, v / R).normalize()))) COLLIDERS.push({ d, r: 0.16 }); };   // 圍籬的轉角伸進另一塊可走範圍時，也要擋人
+  // 沿街兩側
+  const N = Math.round(2 * Math.PI * R / L), dist = (road, p) => Math.asin(Math.min(1, Math.abs(p.dot(ROADS[road].n)))) * R;
+  for (const [road, other] of [['E', 'M'], ['M', 'E']]) for (const side of [-1, 1]) for (let i = 0; i < N; i++) {
+    const s = (i + 0.5) * 2 * Math.PI * R / N - Math.PI * R, q = slot(road, s, side, WALK_W).dir; if (dist(other, q) < WALK_W || OPEN.some(o => angDist(q, o.d) < o.r)) continue;
+    const e = slot(road, s, side, WALK_W + 0.5); if (solidAt(e.dir, 0.1, true)) continue;
+    put(Math.min(Math.abs(s), Math.PI * R - Math.abs(s)) < 9.5 ? 'planter' : 'wall', e.dir, e.fwd);
+  }
+  // 路口廣場、廟埕、公園、銅像的外圈
+  OPEN.forEach((o, j) => {
+    const t = tangentize(Math.abs(o.d.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), o.d), n = Math.round(2 * Math.PI * o.r / L);
+    for (let i = 0; i < n; i++) {
+      const u = t.clone().applyAxisAngle(o.d, i / n * 2 * Math.PI), at = x => o.d.clone().multiplyScalar(Math.cos(x / R)).addScaledVector(u, Math.sin(x / R)).normalize(), q = at(o.r), e = at(o.r + 0.5);
+      if (roadDist(q) < WALK_W || OPEN.some(p => p !== o && angDist(q, p.d) < p.r) || solidAt(e, 0.1, true)) continue;
+      put(j === 2 ? 'rail' : j === 3 ? 'hedge' : 'planter', e, u.negate());
+    }
+  });
+}
 function groundH(p) { const d = roadDist(p); return d < ROAD_W ? ASPH_H + 0.005 : isWalkway(p) ? WALK_H : d < 4.65 ? 0.05 : 0; }
 function raisedWalk(road, side) {
   const N = 520, other = road === 'E' ? 'M' : 'E', at = (i, w, h) => { const a = i / N * Math.PI * 2, r = ROADS[road]; return r.u.clone().multiplyScalar(Math.cos(a)).addScaledVector(r.v, Math.sin(a)).addScaledVector(r.n, side * w / R).normalize().multiplyScalar(R + h); };
@@ -229,7 +263,7 @@ function foodCart(sl, night) {
   gb.cyl(0.29, 0.31, 0.05, 0xdbbd85, -0.2, 1.41, 0, 14); gb.box(0.1, 0.04, 0.3, 0x9b6a45, -0.2, 1.45, 0);
   for (let k = 0; k < 4; k++) gb.cyl(0.13, 0.08, 0.07, k % 2 ? 0xffffff : 0xdce8ee, 0.35 + (k % 2) * 0.3, 1.0 + (k > 1 ? 0.06 : 0), 0.18, 10);
   gb.cyl(0.07, 0.07, 0.2, 0xc8402f, 0.7, 1.06, -0.2, 8); gb.cyl(0.05, 0.06, 0.24, 0x3a2a22, 0.5, 1.08, -0.25, 8);
-  CITY.merge(gb, m); CITYGL.merge(gl, m); COLLIDERS.push({ d: sl.dir, r: 0.95 });
+  CITY.merge(gb, m); CITYGL.merge(gl, m); propBox(m, 0.92, 0.55);
 }
 let BOARD = null;
 function buildCity() {
@@ -238,7 +272,8 @@ function buildCity() {
   const P = (id, name, road, s, side, w, fl, o) => { used.push({ road, side, a: s - w / 2 - 0.3, b: s + w / 2 + 0.3 }); const p = place(id, name, road, s, side, w, fl, o); PLACE_BY[id] = p; return p; };
   // ---- 主要場所 ----
   const hz = P('broker', '城中證券', 'E', 11, 1, 9, 5, { hsign: '城中證券', hsub: '股票・期貨・代客操作', signCol: ['#c8402f', '#ffe8a8'], vsign: '證券', tile: 0xe9e1d2, open: true });
-  P('bank', '寶島銀行', 'E', -11, 1, 8, 4, { hsign: '寶島銀行', signCol: ['#1f4f9a', '#ffffff'], vsign: false, tile: 0xb9b6ae, open: true, custom: (w, fl) => { const b = mShop(w, fl, { tile: 0xb9b6ae, open: true }); for (let i = 0; i < 4; i++) b.gb.cyl(0.32, 0.36, FLH * 2, 0xe8e4da, -w / 2 + 0.9 + i * (w - 1.8) / 3, FLH, D / 2 + 0.3, 12); return b; } });
+  P('bank', '寶島銀行', 'E', -11, 1, 8, 4, { hsign: '寶島銀行', signCol: ['#1f4f9a', '#ffffff'], vsign: false, tile: 0xb9b6ae, open: true, custom: (w, fl) => { const b = mShop(w, fl, { tile: 0xb9b6ae, open: true }); for (let i = 0; i < 4; i++) b.gb.cyl(0.32, 0.36, FLH * 2 + 0.8, 0xe8e4da, -w / 2 + 0.9 + i * (w - 1.8) / 3, FLH - 0.4, D / 2 + 0.3, 12); return b; } });
+  for (let i = 0; i < 4; i++) COLLIDERS.push({ d: localToDir(PLACE_BY.bank.m, -3.1 + i * 6.2 / 3, D / 2 + 0.3), r: 0.33 });
   P('paper', '城中日報社', 'E', -11, -1, 7, 4, { hsign: '城中日報', hsub: '每日新聞・號外', signCol: ['#ffffff', '#2b2622'], vsign: '日報', tile: 0xd8d2c0 });
   P('tea', '清香茶藝館', 'E', 28, 1, 5, 3, { hsign: '清香茶藝館', signCol: ['#5a3b22', '#f2d9a0'], vsign: '茶藝', tile: 0x8f6b48 });
   P('market', '城中市場', 'E', 28, -1, 10, 2, { hsign: '城中市場', signCol: ['#1d6b52', '#fff3d6'], vsign: false, open: true });
@@ -258,31 +293,31 @@ function buildCity() {
     gb.cyl(0.5, 0.8, 3.2, 0x6e5a48, 0, 1.6, -1, 10); for (let i = 0; i < 10; i++) { const a = rnd() * 6.28, r2 = rr(0, 2.4), q = rr(1.3, 1.8), y = rr(3.0, 3.7) + 0.8, x = Math.cos(a) * r2, z = -1 + Math.sin(a) * r2; gb.sph(q, [0x3f7a45, 0x5e9a52, 0x4e8a4a][i % 3], x, y, z, 1.1, 0.6, 1.1, 8); CROWNS.push({ c: new V3(x, y, z).applyMatrix4(m), up: sl.dir, r: q * 1.1 + 0.15, h: q * 0.6 + 0.12 }); }
     for (const [x, z, ry] of [[-2.8, 1.5, 0.4], [2.8, 1.5, -0.4], [0, 3.2, 0]]) { gb.box(1.8, 0.12, 0.5, 0x9b6a45, x, 0.5, z, ry); gb.box(0.1, 0.5, 0.4, 0x555555, x - 0.7, 0.25, z, ry); gb.box(0.1, 0.5, 0.4, 0x555555, x + 0.7, 0.25, z, ry); }
     gb.merge(mLamp(gl), new THREE.Matrix4().makeTranslation(3.6, 0, -1)); gb.merge(mLamp(gl), new THREE.Matrix4().makeTranslation(-3.6, 0, -1));
-    CITY.merge(gb, m); CITYGL.merge(gl, m); COLLIDERS.push({ d: localToDir(m, 0, -1), r: 0.9 }); SOLID.push(addSolid(m, { hw: 0.75, z0: -1.75, z1: -0.25, y1: 3.4 }));
+    CITY.merge(gb, m); CITYGL.merge(gl, m); SOLID.push(addSolid(m, { hw: 0.65, z0: -1.65, z1: -0.35, y1: 3.4 })); for (const [x, z, ry] of [[-2.8, 1.5, 0.4], [2.8, 1.5, -0.4], [0, 3.2, 0]]) propBox(m, 0.9, 0.25, x, z, ry); for (const x of [-3.6, 3.6]) COLLIDERS.push({ d: localToDir(m, x, -1), r: 0.1 });
     const p = { id: 'park', name: '城中公園', road: 'M', s: -13, side: -1, front: sl.dir }; PLACES.push(p); PLACE_BY.park = p; }
   // 證券行的報價看板
   BOARD = makeBoard(); { const m = hz.m.clone().multiply(new THREE.Matrix4().makeTranslation(0, FLH * 2 + 0.95, D / 2 + 0.5)); m.decompose(BOARD.mesh.position, BOARD.mesh.quaternion, _s); scene.add(BOARD.mesh); }
   // 證券行前的板凳
   for (let i = 0; i < 6; i++) { const sl = slot('E', 7.6 + i * 1.5, 1, 2.6), gb = new GB(); gb.cyl(0.22, 0.24, 0.42, [0xd7263d, 0x2b7f86, 0xf2c14e][i % 3], 0, 0.21, 0, 10); CITY.merge(gb, matFrom(sl.dir, sl.fwd, 0)); COLLIDERS.push({ d: sl.dir, r: 0.24 }); }
   // 報攤
-  { const sl = slot('E', 5.5, -1, 3.0), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(2.2, 1.0, 1.2, 0x2b7f86, 0, 0.5, 0); gb.box(2.4, 0.08, 1.6, 0xc8402f, 0, 2.2, 0.15); gb.box(0.08, 1.2, 0.08, 0x555555, -1.1, 1.6, 0.8); gb.box(0.08, 1.2, 0.08, 0x555555, 1.1, 1.6, 0.8); for (let k = 0; k < 8; k++) gb.box(0.4, 0.04, 0.3, [0xffffff, 0xf2e6c8, 0xe8789a][k % 3], -0.85 + k * 0.24, 1.03, 0.2 - (k % 2) * 0.2); CITY.merge(gb, m); COLLIDERS.push({ d: sl.dir, r: 1.0 }); addSignQuad(m, 0, 1.75, 0.62, 2.2, 0.55, 0, signCell('書報攤', '#2b2622', '#ffb000', false)); const p = { id: 'kiosk', name: '書報攤', road: 'E', s: 5.5, side: -1, front: slot('E', 5.5, -1, 1.9).dir }; PLACES.push(p); PLACE_BY.kiosk = p; }
+  { const sl = slot('E', 5.5, -1, 3.0), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(2.2, 1.0, 1.2, 0x2b7f86, 0, 0.5, 0); gb.box(2.4, 0.08, 1.6, 0xc8402f, 0, 2.2, 0.15); gb.box(0.08, 1.2, 0.08, 0x555555, -1.1, 1.6, 0.8); gb.box(0.08, 1.2, 0.08, 0x555555, 1.1, 1.6, 0.8); for (let k = 0; k < 8; k++) gb.box(0.4, 0.04, 0.3, [0xffffff, 0xf2e6c8, 0xe8789a][k % 3], -0.85 + k * 0.24, 1.03, 0.2 - (k % 2) * 0.2); CITY.merge(gb, m); propBox(m, 1.1, 0.6); addSignQuad(m, 0, 1.75, 0.62, 2.2, 0.55, 0, signCell('書報攤', '#2b2622', '#ffb000', false)); const p = { id: 'kiosk', name: '書報攤', road: 'E', s: 5.5, side: -1, front: slot('E', 5.5, -1, 1.9).dir }; PLACES.push(p); PLACE_BY.kiosk = p; }
   // 檳榔攤
-  { const sl = slot('E', 16.5, -1, 3.2), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(), gl = new GB(); gb.box(1.6, 1.0, 1.2, 0xf4efe4, 0, 0.5, 0); gb.box(1.8, 0.1, 1.5, 0x5f9e6a, 0, 2.1, 0.1); gl.box(1.5, 0.3, 0.05, 0xff5ab0, 0, 1.75, 0.62); CITY.merge(gb, m); CITYGL.merge(gl, m); COLLIDERS.push({ d: sl.dir, r: 0.9 }); }
+  { const sl = slot('E', 16.5, -1, 3.2), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(), gl = new GB(); gb.box(1.6, 1.0, 1.2, 0xf4efe4, 0, 0.5, 0); gb.box(1.8, 0.1, 1.5, 0x5f9e6a, 0, 2.1, 0.1); gl.box(1.5, 0.3, 0.05, 0xff5ab0, 0, 1.75, 0.62); CITY.merge(gb, m); CITYGL.merge(gl, m); propBox(m, 0.8, 0.6); }
   // ---- 彩蛋：北極的城中金牛、南極的城中黑熊 ----
   const PS = Math.PI * R / 2;
   for (const [id, sgn] of [['bull', 1], ['bear', -1]]) {
     const sl = slot('M', sgn * PS, sgn, 5.4), m = matFrom(sl.dir, sl.fwd, 0);
     used.push({ road: 'M', side: sgn, a: sgn * PS - 5, b: sgn * PS + 5 }); OPEN.push({ d: sl.dir, r: 3.8 });
-    CITY.merge(id === 'bull' ? mBull() : mBear(), m); COLLIDERS.push({ d: sl.dir, r: 1.25 }); SOLID.push(addSolid(m, { hw: 1.0, z0: -1.0, z1: 1.0, y1: 2.6 }));
+    CITY.merge(id === 'bull' ? mBull() : mBear(), m); SOLID.push(addSolid(m, { hw: id === 'bull' ? 1.5 : 1.4, z0: -1.0, z1: 1.0, y1: 2.6 }));
     addSignQuad(m, 0, 0.42, 1.06, 1.6, 0.4, 0, signCell(id === 'bull' ? '城中金牛' : '城中黑熊', '#2b2622', id === 'bull' ? '#ffd27a' : '#e8e0c8', false));
     EGG_SPOTS[id] = slot('M', sgn * PS, sgn, 3.2).dir;
   }
   // 街頭小攤：算命、二胡、玉蘭花、擦鞋
-  { const sl = slot('M', -58.5, 1, 2.3), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(1.3, 0.75, 0.7, 0x9b6a45, 0, 0.375, 0.2); gb.box(1.36, 0.06, 0.76, 0xc8402f, 0, 0.78, 0.2); gb.cyl(0.03, 0.03, 2.2, 0x555555, 0.75, 1.1, 0.4, 6); CITY.merge(gb, m); addSignQuad(m, 0.75, 2.0, 0.42, 0.9, 0.9, 0, signCell('鐵口直斷', '#c8402f', '#fff3d6', false, '算命・卜卦')); COLLIDERS.push({ d: sl.dir, r: 0.6 }); }
+  { const sl = slot('M', -58.5, 1, 2.3), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(1.3, 0.75, 0.7, 0x9b6a45, 0, 0.375, 0.2); gb.box(1.36, 0.06, 0.76, 0xc8402f, 0, 0.78, 0.2); gb.cyl(0.03, 0.03, 2.2, 0x555555, 0.75, 1.1, 0.4, 6); CITY.merge(gb, m); addSignQuad(m, 0.75, 2.0, 0.42, 0.9, 0.9, 0, signCell('鐵口直斷', '#c8402f', '#fff3d6', false, '算命・卜卦')); propBox(m, 0.65, 0.36, 0, 0.2); }
   // 街頭藝人：小板凳、打開的琴盒、立牌
   { const sl = slot('M', 66, -1, 2.35), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.42, 0.36, 0.36, 0x6b4a3a, 0, 0.18, -0.12); gb.box(0.8, 0.1, 0.34, 0x2b2622, 0.15, 0.05, 0.62); gb.box(0.72, 0.03, 0.26, 0xb5302a, 0.15, 0.11, 0.62); for (let k = 0; k < 5; k++) gb.cyl(0.04, 0.04, 0.02, 0xf2c14e, -0.1 + k * 0.12, 0.13, 0.58 + (k % 2) * 0.06, 8); gb.cyl(0.025, 0.025, 1.3, 0x555555, -0.7, 0.65, 0.2, 6); CITY.merge(gb, m); addSignQuad(m, -0.7, 1.35, 0.23, 0.95, 0.32, 0, signCell('街頭藝人', '#2b2622', '#ffd27a', false, '歡迎點歌')); COLLIDERS.push({ d: sl.dir, r: 0.45 }); }
-  { const sl = slot('E', 75.5, 1, 1.9), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.9, 0.6, 0.6, 0x9b6a45, 0, 0.5, 0); for (let k = 0; k < 9; k++) gb.sph(0.07, 0xfffbe8, -0.3 + (k % 3) * 0.3, 0.86, -0.15 + Math.floor(k / 3) * 0.15, 1, 1.4, 1, 6); for (const x of [-0.35, 0.35]) gb.cyl(0.18, 0.18, 0.05, 0x333333, x, 0.18, 0.32, 10, 0, 0, Math.PI / 2); CITY.merge(gb, m); COLLIDERS.push({ d: sl.dir, r: 0.5 }); }
-  { const sl = slot('E', -69, -1, 2.0), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.6, 0.35, 0.45, 0x6b4a3a, 0, 0.18, 0.55); gb.box(0.3, 0.1, 0.2, 0x2b2622, 0, 0.4, 0.55); CITY.merge(gb, m); COLLIDERS.push({ d: localToDir(m, 0, 0.55), r: 0.36 }); }
+  { const sl = slot('E', 75.5, 1, 1.9), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.9, 0.6, 0.6, 0x9b6a45, 0, 0.5, 0); for (let k = 0; k < 9; k++) gb.sph(0.07, 0xfffbe8, -0.3 + (k % 3) * 0.3, 0.86, -0.15 + Math.floor(k / 3) * 0.15, 1, 1.4, 1, 6); for (const x of [-0.35, 0.35]) gb.cyl(0.18, 0.18, 0.05, 0x333333, x, 0.18, 0.32, 10, 0, 0, Math.PI / 2); CITY.merge(gb, m); propBox(m, 0.45, 0.32); }
+  { const sl = slot('E', -69, -1, 2.0), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.6, 0.35, 0.45, 0x6b4a3a, 0, 0.18, 0.55); gb.box(0.3, 0.1, 0.2, 0x2b2622, 0, 0.4, 0.55); CITY.merge(gb, m); propBox(m, 0.3, 0.23, 0, 0.55); }
   // 散落各處的「紙本股票憑證」
   for (const [rd, s0, sd, off] of [['M', 77, 1, 2.4], ['M', -11, -1, 9.0], ['M', 15, 1, 4.6], ['M', PS + 2.6, 1, 6.2], ['E', 79, -1, 3.9]]) EGG_CERT_POS.push(slot(rd, s0, sd, off).dir);
   // ---- 填滿其餘的透天厝 ----
@@ -316,14 +351,15 @@ function buildCity() {
     if (Math.abs(s) < 8) continue;
     LAMPS.push(slot(road, s, side, 1.55).dir);
     const sl = slot(road, s, side, 2.0), gl = new GB(), gb = mLamp(gl); CITY.merge(gb, matFrom(sl.dir, tangentize(roadPoint(road, s + 0.1).sub(roadPoint(road, s)), sl.dir).applyAxisAngle(sl.dir, side * Math.PI / 2), 0)); CITYGL.merge(gl, matFrom(sl.dir, tangentize(roadPoint(road, s + 0.1).sub(roadPoint(road, s)), sl.dir).applyAxisAngle(sl.dir, side * Math.PI / 2), 0));
-    COLLIDERS.push({ d: sl.dir, r: 0.25 });
+    COLLIDERS.push({ d: sl.dir, r: 0.1 });
   }
   // ---- 街道小物：公用電話亭、郵筒、公車站牌 ----
-  for (const [rd, s0, sd] of [['E', -6.5, 1], ['M', 21, -1], ['E', 36, 1], ['M', -16, 1]]) { const sl = slot(rd, s0, sd, 2.25), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.72, 2.0, 0.72, 0xe8742b, 0, 1.0, 0); for (const sx of [-1, 1]) gb.box(0.04, 1.2, 0.6, 0xbfe3ef, sx * 0.37, 1.15, 0); gb.box(0.6, 1.2, 0.04, 0xbfe3ef, 0, 1.15, 0.37); gb.box(0.8, 0.1, 0.8, 0x2b2622, 0, 2.05, 0); CITY.merge(gb, m); addSignQuad(m, 0, 1.85, 0.38, 0.5, 0.16, 0, signCell('電話', '#e8742b', '#ffffff', false)); COLLIDERS.push({ d: sl.dir, r: 0.45 }); }
-  for (const [rd, s0, sd] of [['E', -19, -1], ['M', 6, -1]]) { const sl = slot(rd, s0, sd, 2.2), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.42, 0.95, 0.38, 0x2e7d4f, -0.25, 0.48, 0); gb.box(0.42, 0.95, 0.38, 0xc8402f, 0.25, 0.48, 0); gb.box(0.95, 0.06, 0.45, 0x2b2622, 0, 0.98, 0); CITY.merge(gb, m); COLLIDERS.push({ d: sl.dir, r: 0.4 }); }
-  for (const [rd, s0, sd] of [['M', 44, 1], ['E', -40, 1], ['E', 58, -1]]) { const sl = slot(rd, s0, sd, 2.05), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.cyl(0.04, 0.04, 2.3, 0x666666, 0, 1.15, 0, 6); gb.box(0.55, 0.42, 0.04, 0x1f4f9a, 0, 2.2, 0.02); CITY.merge(gb, m); addSignQuad(m, 0, 2.2, 0.05, 0.5, 0.16, 0, signCell('公車站', '#1f4f9a', '#ffffff', false)); COLLIDERS.push({ d: sl.dir, r: 0.2 }); }
+  for (const [rd, s0, sd] of [['E', -6.5, 1], ['M', 21, -1], ['E', 36, 1], ['M', -16, 1]]) { const sl = slot(rd, s0, sd, 2.25), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.72, 2.0, 0.72, 0xe8742b, 0, 1.0, 0); for (const sx of [-1, 1]) gb.box(0.04, 1.2, 0.6, 0xbfe3ef, sx * 0.37, 1.15, 0); gb.box(0.6, 1.2, 0.04, 0xbfe3ef, 0, 1.15, 0.37); gb.box(0.8, 0.1, 0.8, 0x2b2622, 0, 2.05, 0); CITY.merge(gb, m); addSignQuad(m, 0, 1.85, 0.38, 0.5, 0.16, 0, signCell('電話', '#e8742b', '#ffffff', false)); propBox(m, 0.36, 0.36); }
+  for (const [rd, s0, sd] of [['E', -19, -1], ['M', 6, -1]]) { const sl = slot(rd, s0, sd, 2.2), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.42, 0.95, 0.38, 0x2e7d4f, -0.25, 0.48, 0); gb.box(0.42, 0.95, 0.38, 0xc8402f, 0.25, 0.48, 0); gb.box(0.95, 0.06, 0.45, 0x2b2622, 0, 0.98, 0); CITY.merge(gb, m); propBox(m, 0.47, 0.22); }
+  for (const [rd, s0, sd] of [['M', 44, 1], ['E', -40, 1], ['E', 58, -1]]) { const sl = slot(rd, s0, sd, 2.05), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.cyl(0.04, 0.04, 2.3, 0x666666, 0, 1.15, 0, 6); gb.box(0.55, 0.42, 0.04, 0x1f4f9a, 0, 2.2, 0.02); CITY.merge(gb, m); addSignQuad(m, 0, 2.2, 0.05, 0.5, 0.16, 0, signCell('公車站', '#1f4f9a', '#ffffff', false)); COLLIDERS.push({ d: sl.dir, r: 0.08 }); }
   // 冒煙的小吃攤：市場和居酒屋門口
   for (const [rd, s0, sd, night] of [['E', 26.5, -1, false], ['E', 30, -1, false], ['E', 43.3, -1, true]]) { const sl = slot(rd, s0, sd, 3.0); STEAM.push({ dir: sl.dir, night, pts: null }); foodCart(sl, night); }
+  buildEdges();
   // ---- 合併 ----
   const cm = CITY.mesh(true); scene.add(cm); const gm = new THREE.Mesh(CITYGL.geometry(), GLOW); scene.add(gm);
   if (NEONGB.L.length) scene.add(new THREE.Mesh(NEONGB.geometry(), NEON_MAT));

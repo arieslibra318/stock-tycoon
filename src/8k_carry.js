@@ -43,7 +43,7 @@ async function deliverCargo(n, e) {
 // 送到的東西當天就留在對方身邊
 function leaveGift(n, b) {
   n.gift = b; const rt = new V3().crossVectors(n.dir, n.fwd); let d = null;
-  for (const a of [0.75, -0.75, 0.95, -0.95]) { const q = n.dir.clone().addScaledVector(rt, a / R).normalize(); if (!COLLIDERS.some(c => angDist(c.d, q) < c.r + b.r * 0.6) && roadDist(q) > ROAD_W + 0.15) { d = q; break; } }
+  for (const a of [0.75, -0.75, 0.95, -0.95]) { const q = n.dir.clone().addScaledVector(rt, a / R).normalize(); if (!COLLIDERS.some(c => angDist(c.d, q) < c.r + b.r * 0.6) && !solidAt(q, b.r * 0.6) && roadDist(q) > ROAD_W + 0.15) { d = q; break; } }
   b.put(d || n.dir.clone().addScaledVector(rt, 0.75 / R).normalize(), 0.2);
 }
 /* ---------- 路上：撞到人或牆、抱著酒瓶跑、淋雨 ---------- */

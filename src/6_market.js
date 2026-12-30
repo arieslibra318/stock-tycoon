@@ -198,7 +198,7 @@ function genSeason(seed) {
     temp.push(Math.round(24 + r() * 9));
   }
   SEASON = { seed, events, pumps, raw, thin, weather, temp, us, nas, jp, kr, usHead, real: {}, from, to, ipos, delist };
-  rebuildSeason();
+  buildTape(!SS || !!SS.mk); rebuildSeason();
   return SEASON;
 }
 // 天氣：晴天心情好、下雨人潮少；颱風假休市（影響幅度刻意做得很小）
@@ -209,14 +209,16 @@ const WEATHER = {
 const isClosed = d => !!(WEATHER[SEASON.weather[d]] || {}).closed;
 function rebuildSeason() {
   const S2 = SEASON, close = [STOCKS.map(s => s.p0)], ret = [STOCKS.map(() => 0)], limit = [{ up: LIMIT, dn: LIMIT, ns: false }], policy = [];
-  const idx = [IDX_BASE], on = (i, d) => S2.from[i] <= Math.max(1, d) && d <= S2.to[i];
+  const refs = [close[0].slice()], idx = [IDX_BASE], on = (i, d) => S2.from[i] <= Math.max(1, d) && d <= S2.to[i];
   let base = LIMIT, emUntil = 0, reformed = false;
   for (let d = 1; d <= DAYS; d++) {
     const rp = mulberry32(S2.seed * 31 + d * 7);
     if (!reformed && d > 4 && rp() < 0.012) { reformed = true; base = 0.10; policy.push({ day: d, id: 'reform10' }); }
     if (d >= 3 && d > emUntil && idx[d - 1] / idx[d - 3] - 1 < -0.11 && rp() < 0.45) { emUntil = d + 4; policy.push({ day: d, id: 'limitdown' }); }
     const L = { up: base, dn: d <= emUntil ? 0.035 : base, ns: d <= emUntil }; limit.push(L);
-    const W = WEATHER[S2.weather[d]], prev = close[d - 1];
+    const W = WEATHER[S2.weather[d]], prev = close[d - 1].slice();
+    for (const c of S2.corp) if (c.ex === d) prev[c.i] = exRef(prev[c.i], c);   // 除權息：平盤價改成參考價
+    refs.push(prev);
     if (W.closed) { close.push(prev.slice()); ret.push(STOCKS.map(() => 0)); }
     else {
       close.push(prev.map((p, i) => { if (d < S2.from[i] || d > S2.to[i]) return p; const [up, dn] = limitsL(p, L); return clamp(roundTick(p * (1 + clamp(S2.raw[d][i] + STOCKS[i].beta * W.mood, -L.dn, L.up))), dn, up); }));
@@ -225,8 +227,10 @@ function rebuildSeason() {
     let a = 0, b = 0; STOCKS.forEach((s, i) => { if (on(i, d) && on(i, d - 1)) { a += s.cap * close[d][i]; b += s.cap * prev[i]; } });
     idx.push(idx[d - 1] * (b ? a / b : 1));
   }
-  S2.close = close; S2.ret = ret; S2.index = idx; S2.limit = limit; S2.policy = policy;
+  S2.close = close; S2.ref = refs; S2.ret = ret; S2.index = idx; S2.limit = limit; S2.policy = policy; rebuildVolume();
 }
+// 第 d 天的平盤價（一般日子就是前一天收盤價）
+const refOf = d => SEASON.ref[d] || SEASON.close[d - 1];
 function limitOf(d) { return (SEASON && SEASON.limit && SEASON.limit[d]) || { up: LIMIT, dn: LIMIT, ns: false }; }
 function limitsL(p, L) { let up = roundTick(p * (1 + L.up)), dn = roundTick(p * (1 - L.dn)); if (up > p * (1 + L.up) + 1e-9) up -= tick(p); if (dn < p * (1 - L.dn) - 1e-9) dn += tick(p); return [up, dn]; }
 function limits(p, d) { return limitsL(p, limitOf(d === undefined ? (typeof S !== 'undefined' && S ? S.day : 1) : d)); }
@@ -234,7 +238,7 @@ function limits(p, d) { return limitsL(p, limitOf(d === undefined ? (typeof S !=
 function genIntraday(d) {
   const r = mulberry32(SEASON.seed * 7 + d * 131);
   return STOCKS.map((s, i) => {
-    const prev = SEASON.close[d - 1][i], cl = SEASON.close[d][i], [up, dn] = limits(prev, d);
+    const prev = refOf(d)[i], cl = SEASON.close[d][i], [up, dn] = limits(prev, d);
     const locked = (cl >= up || cl <= dn) && r() < 0.65;
     const open = locked ? cl : clamp(roundTick(prev + (cl - prev) * (0.2 + r() * 0.4) + gauss(r) * prev * 0.004), dn, up);
     const path = []; let w = 0; const steps = [];
@@ -252,10 +256,76 @@ const curDay = () => typeof S !== 'undefined' && S && S.day ? Math.min(S.day, DA
 const listedNow = i => listed(i, curDay());
 // 盤中指數：以昨天收盤為基準，只算兩天都有上市的公司
 function idxOf(prices, d = curDay()) {
-  if (!SEASON || !SEASON.index) return IDX_BASE; let a = 0, b = 0; const pc = SEASON.close[d - 1];
+  if (!SEASON || !SEASON.index) return IDX_BASE; let a = 0, b = 0; const pc = refOf(d);
   STOCKS.forEach((s, i) => { if (listed(i, d) && listed(i, Math.max(1, d - 1))) { a += s.cap * prices[i]; b += s.cap * pc[i]; } });
   return SEASON.index[d - 1] * (b ? a / b : 1);
 }
+
+/* ---------- 籌碼：主力量能、軋空、除權息。用獨立的亂數，原本的行情順序不受影響 ----------
+   on＝false 時（讀到舊存檔的那個月）只算成交量和券資比，不更動股價 */
+const exRef = (p, c) => roundTick((p - c.cash) / (1 + c.stk));   // 參考價＝（前一日收盤價－現金股利）÷（1＋配股率）
+function hashStr(t) { let h = 2166136261; for (const ch of t) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
+// 每家公司的填息體質整局固定：近 5 年填息幾次，看得到的紀錄和真正的機率一致
+function fillRate(id) { const b = typeof S !== 'undefined' && S && S.base != null ? S.base : 1; return 0.2 + 0.15 * Math.floor(mulberry32((hashStr(id) ^ b) >>> 0)() * 5); }
+function buildTape(on) {
+  const SE = SEASON, r = mulberry32((SE.seed ^ 0x3c6ef372) >>> 0), raw = SE.raw, N = STOCKS.length, K = DAYS / 20;
+  const full = STOCKS.map((s, i) => i).filter(i => SE.from[i] === 1 && SE.to[i] === DAYS && !STOCKS[i].weak), used = STOCKS.map(() => []);
+  const free = (i, a, b) => !used[i].some(([x, y]) => a <= y && b >= x), take = (i, a, b) => used[i].push([a, b]);
+  const pick = (pool, a, b) => { const L = pool.filter(i => free(i, a, b)); return L.length ? L[r() * L.length | 0] : -1; };
+  const add = (i, d, x) => { if (on && d >= 1 && d <= DAYS) raw[d][i] += x; }, calm = (i, d) => { if (on && d >= 1 && d <= DAYS) raw[d][i] = clamp(raw[d][i] * 0.35, -0.012, 0.018); };
+  const vm = SE.raw.map(() => STOCKS.map(() => 1)), mul = (i, d, x) => { if (d >= 1 && d <= DAYS) vm[d][i] *= x; };
+  const quiet = (i, D) => { calm(i, D - 1); mul(i, D - 2, 1.5); mul(i, D - 1, 2.6 + r() * 0.8); if (D > 2) calm(i, D - 2); };   // 吃貨：股價沒動，量先出來
+  // 主力拉抬：吃貨 → 拉三天 → 爆量出貨。20 天的月份容易排不進去，不夠 3 次就補到 3 次
+  SE.pumps.forEach(p => take(STOCKS.findIndex(s => s.id === p.stock), p.day - 3, p.day + 5)); const crash = d => SE.events.some(e => e.day >= d - 1 && e.day <= d + 2);
+  if (on) for (let t = 0; t < 40 && SE.pumps.length < Math.round(3 * K); t++) {
+    const D = 4 + (r() * (DAYS - 8) | 0); if (crash(D) || SE.pumps.some(p => Math.abs(p.day - D) < 3)) continue; const i = pick(full, D - 3, D + 5); if (i < 0) continue;
+    take(i, D - 3, D + 5); SE.pumps.push({ day: D, stock: STOCKS[i].id }); for (let k = 0; k < 5; k++) add(i, D + k, k < 3 ? 0.06 : -0.05);
+  }
+  SE.pumps.forEach(p => { const i = STOCKS.findIndex(s => s.id === p.stock); quiet(i, p.day); [2, 2.4, 2.8, 4.2 + r(), 2.4].forEach((x, k) => mul(i, p.day + k, x)); });
+  // 假動作：看起來像吃貨，後來沒有拉
+  SE.fakes = []; for (let k = 0; k < Math.round(3 * K); k++) { const D = 4 + (r() * (DAYS - 6) | 0), i = pick(full, D - 3, D + 3); if (i < 0) continue; take(i, D - 3, D + 3); SE.fakes.push({ i, day: D }); quiet(i, D); add(i, D, -0.022); add(i, D + 1, -0.018); mul(i, D, 1.3); }
+  // 除權息與股東會：股東會 → 融券最後回補日（除權息前 2 天）→ 除權息
+  SE.corp = []; SE.squeezes = [];
+  if (on) {
+    const n = Math.round(4 * K), span = (DAYS - 11) / n;
+    for (let k = 0; k < n; k++) {
+      const meet = 4 + Math.floor(span * (k + r())), ex = meet + 3 + (r() * 2 | 0), i = pick(full, meet - 3, ex + 5), s = STOCKS[i]; if (i < 0 || ex > DAYS - 4) continue; take(i, meet - 3, ex + 5);
+      const y = s.st === '價值' ? 0.035 + r() * 0.03 : s.st === '循環' ? 0.03 + r() * 0.03 : 0.01 + r() * 0.015, stk = s.st === '成長' ? (1 + (r() * 3 | 0)) * 0.05 : r() < 0.3 ? 0.05 : 0;
+      const p = fillRate(s.id), c = { i, ann: Math.max(1, meet - 3), meet, ex, cover: ex - 2, cash: Math.max(0.3, Math.round(s.p0 * y * 10) / 10), stk, past: Math.round(p * 5), fill: r() < p };
+      SE.corp.push(c); for (let d = ex - 3; d < ex; d++) add(i, d, 0.007); for (let d = ex; d < ex + 5; d++) add(i, d, c.fill ? (c.cash / s.p0 + stk) / 4 + 0.018 : -0.012); mul(i, ex, 1.5);
+    }
+    // 軋空：空單累積到四、五成，不一定軋得成；有一檔會卡在除權息的回補期限前
+    const sq = (i, t0, ok, corp) => {
+      SE.squeezes.push({ i, t0, ok, corp }); for (let d = t0 - 4; d < t0; d++) add(i, d, -0.013); mul(i, t0 - 1, r() < (ok ? 0.8 : 0.45) ? 2.2 + r() * 0.7 : 1.1 + r() * 0.5);
+      if (ok) { for (let d = t0; d < t0 + 3; d++) add(i, d, 0.085); add(i, t0 + 3, -0.05); add(i, t0 + 4, -0.03);[1.5, 1.8, 2.6, 3.6].forEach((x, k) => mul(i, t0 + k, x)); }
+      else for (let d = t0; d < t0 + 3; d++) add(i, d, -0.02);
+    };
+    const c0 = SE.corp.filter(c => c.cover >= 7); if (c0.length) { const c = c0[r() * c0.length | 0]; sq(c.i, c.cover - 2, r() < 0.62, true); }
+    for (let k = 0; k < Math.round(K); k++) { if (r() > 0.7) continue; const t0 = 7 + (r() * (DAYS - 11) | 0), i = pick(full, t0 - 5, t0 + 5); if (i < 0) continue; take(i, t0 - 5, t0 + 5); sq(i, t0, r() < 0.5, false); }
+  }
+  // 券資比（%）：平常 3–15，被看壞時往上堆，軋空或回補期限到了就掉下來
+  const si = STOCKS.map(() => 4 + r() * 10), tr = [si.slice()];
+  for (let d = 1; d <= DAYS; d++) tr.push(STOCKS.map((s, i) => {
+    let x = si[i] + (r() - 0.5) * 2.4 - (raw[d][i] < -0.02 ? -1.2 : 0.3);
+    const q = SE.squeezes.find(q => q.i === i && d >= q.t0 - 5 && d <= q.t0 + 5), c = SE.corp.find(c => c.i === i && d >= c.cover - 3 && d <= c.ex), p = SE.pumps.find(p => p.stock === s.id && d >= p.day && d <= p.day + 3);
+    if (q && d < q.t0) x += (44 + (q.t0 * 7 + i * 5) % 16 - x) / (q.t0 - d); else if (q) x *= q.ok ? 0.7 : 0.93; else if (p) x += 3.5;
+    if (c && !(q && d < q.t0)) x *= 0.62;
+    if (SE.delist && SE.delist.i === i && d >= SE.delist.warn) x = 0;
+    return si[i] = clamp(x, 0, 68);
+  }));
+  SE.short = tr; SE.vm = vm; SE.vn = raw.map(() => STOCKS.map(() => Math.exp(gauss(r) * 0.2)));
+  SE.ipos.forEach(x => { mul(x.i, x.day, 3); mul(x.i, x.day + 1, 2); }); if (SE.delist) for (let d = SE.delist.warn; d <= SE.delist.day; d++) mul(SE.delist.i, d, 0.4);
+}
+// 成交量：以「平常的幾倍」表示；漲跌越大量越多，鎖住漲跌停時量會縮
+function rebuildVolume() {
+  const SE = SEASON; SE.vf = SE.vm.map((row, d) => row.map((m, i) => {
+    if (!d) return 1; if (isClosed(d)) return 0; const x = Math.abs(SE.ret[d][i]), L = SE.limit[d], lock = x > 0 && (SE.ret[d][i] >= L.up - 0.004 || SE.ret[d][i] <= -L.dn + 0.004);
+    return m * SE.vn[d][i] * (1 + x * 8) * (lock ? 0.75 : 1) * (SE.thin[d] ? 0.5 : 1) * (WEATHER[SE.weather[d]].thin ? 0.75 : 1);
+  }));
+}
+// 量比：第 d 天的量是前 5 個交易日平均的幾倍
+function volRatio(i, d) { let a = 0, n = 0; for (let k = d - 1; n < 5 && k > d - 9; k--) { const v = k < 1 ? 1 : SEASON.vf[k][i]; if (v) { a += v; n++; } } return n ? SEASON.vf[d][i] / (a / n) : 1; }
+const volLots = (i, d) => Math.round(STOCKS[i].cap * 3.3e8 * (0.5 + STOCKS[i].vol * 25) / STOCKS[i].p0 / LOT * SEASON.vf[d][i]);
 
 /* ---------- 消息 ---------- */
 const TIP_UP = ['{n}有人在偷偷吃貨，明天應該會漲。', '我有朋友在{n}上班，說接到大訂單，明天會漲啦！', '{n}的線型很漂亮，明天要攻上去了。', '聽說有人要拉{n}，明天買就對了。'];
@@ -286,7 +356,8 @@ function makeRumor(npc, d) {
   if (!pool.length) return null;
   const s = pickTip(r, pool, d), i = STOCKS.indexOf(s), act = SEASON.ret[d + 1][i] >= 0 ? 1 : -1;
   const dir = r() < npc.rel ? act : -act;
-  return { kind: 'tip', stock: s.id, dir, text: pickR(r, dir > 0 ? TIP_UP : TIP_DN).replace('{n}', s.name), resolve: d + 1 };
+  const base = pickR(r, dir > 0 ? TIP_UP : TIP_DN), sq = SEASON.squeezes.find(q => q.i === i && d + 1 >= q.t0 && d + 1 <= q.t0 + 2);   // 空單太多的股票，講的人會提到軋空
+  return { kind: 'tip', stock: s.id, dir, text: (sq ? (dir > 0 ? '{n}的空單多到爆，明天搞不好要軋空，別跟它對作。' : '{n}的空單還在增加，大家都看壞，明天應該還會跌。') : base).replace('{n}', s.name), resolve: d + 1 };
 }
 function resolveRumors(d) {
   let ok = 0, no = 0;

@@ -7,13 +7,14 @@ let trSec = 'all';
 const isWatch = i => !!(SEASON.delist && SEASON.delist.i === i && curDay() >= SEASON.delist.warn);
 const isNewStock = i => !!(STOCKS[i].ipo && SEASON.from[i] <= curDay() && curDay() < SEASON.from[i] + 5);
 const hasPos = id => !!(S.hold[id] || S.mar[id] || S.sht[id]);
-function stockTags(i) { return (isNewStock(i) ? '<span class="tagN">新股</span>' : '') + (isWatch(i) ? '<span class="tagW">全額交割</span>' : ''); }
+function stockTags(i) { return (isNewStock(i) ? '<span class="tagN">新股</span>' : '') + (isWatch(i) ? '<span class="tagW">全額交割</span>' : '') + tapeTags(i); }
 function secBar() {
   const secs = [...new Set(STOCKS.filter((s, i) => listedNow(i)).map(s => s.sector))];
-  return `<div class="qtyBar secBar"><span>族群</span>${[['all', '全部'], ['mine', '我的持股']].concat(secs.map(x => [x, x])).map(([v, t]) => `<button class="tab ${trSec === v ? 'on' : ''}" data-sec="${v}">${t}</button>`).join('')}</div>`;
+  return `<div class="qtyBar secBar"><span>族群</span>${[['all', '全部'], ['mine', '我的持股'], ['hot', '爆量'], ['sq', '空單多']].concat(secs.map(x => [x, x])).map(([v, t]) => `<button class="tab ${trSec === v ? 'on' : ''}" data-sec="${v}">${t}</button>`).join('')}</div>`;
 }
 function rowShown(s, i) {
   const mine = hasPos(s.id); if (!listedNow(i) && !mine) return false;
+  if (trSec === 'hot') return isHot(i); if (trSec === 'sq') return shortNow(i) >= SHORTY;
   return trSec === 'all' || (trSec === 'mine' ? mine : s.sector === trSec);
 }
 
@@ -83,6 +84,7 @@ function listNews(d) {
   const out = [];
   for (const x of SEASON.ipos || []) { const s = STOCKS[x.i]; if (d === Math.max(1, x.day - 5)) out.push(`新股 ${s.name}（${s.sector}）將在第 ${x.day} 天掛牌，承銷價 ${x.price} 元，證券行開放申購抽籤`); if (d === x.day) out.push(`新股 ${s.name} 今天掛牌上市`); }
   const dl = SEASON.delist; if (dl) { const s = STOCKS[dl.i]; if (d === dl.warn) out.push(`${s.name}財報虧損、會計師出具保留意見，今天起打入全額交割股，不能融資融券`); if (d === dl.day) out.push(`${s.name}今天是最後交易日，收盤後終止上市，持股以收盤價清算`); }
+  out.push(...tapeNews(d));
   const who = NPCS.filter(n => n.appear && n.appearNote && irregular(n.id, n.appearP)).map(n => n.appearNote);
   return out.map(t => `<p><b>證券新聞</b>：${t}</p>`).join('') + (who.length ? `<p><b>今日動態</b>：${who.join('；')}</p>` : '');
 }

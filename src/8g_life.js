@@ -206,7 +206,7 @@ const PROFILE = {
 };
 function dexSeen(id, traded) { S.dex = S.dex || {}; const e = S.dex[id] || (S.dex[id] = { t: 0 }); if (traded) e.t++; }
 function dexHTML() {
-  const seen = Object.keys(S.dex || {}).length; let h = `<div class="sum">已認識 <b>${seen}/${STOCKS.length}</b> 家公司（聽過明牌或買賣過就會收錄）</div>`;
+  const seen = Object.keys(S.dex || {}).length; let h = `<div class="sum">已認識 <b>${seen}/${STOCKS.length}</b> 家公司（聽過明牌或買賣過就會收錄）</div>` + souvHTML();
   const secs = [...new Set(STOCKS.map(s => s.sector))];
   for (const sec of secs) {
     h += `<h4 style="margin:10px 0 4px">${sec}</h4>`;
@@ -220,10 +220,10 @@ function dayChecks(d, dpl) {
   if (dpl > 0) achieve('profit');
   STOCKS.forEach((s, i) => {
     const long = ((S.hold[s.id] || {}).q || 0) + ((S.mar[s.id] || {}).q || 0);
-    if (long && d > 1) { const [, dn] = limits(SEASON.close[d - 2][i], d - 1); if (SEASON.close[d - 1][i] <= dn && SEASON.ret[d][i] >= 0.03) achieve('bounce'); }
+    if (long && d > 1) { const [, dn] = limits(refOf(d - 1)[i], d - 1); if (SEASON.close[d - 1][i] <= dn && SEASON.ret[d][i] >= 0.03) achieve('bounce'); }
     const t = S.sht[s.id]; if (t && (t.cost - SEASON.close[d][i]) / t.cost >= 0.1) achieve('short');
   });
-  if (NPCS.some(n => n.rel && hearts(n.id) >= 5)) achieve('bestie');
+  fillCheck(d); if (NPCS.some(n => n.rel && hearts(n.id) >= 5)) achieve('bestie');
 }
 
 /* ---------- 資產配置：現在的錢放在哪裡 ---------- */

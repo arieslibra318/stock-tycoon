@@ -11,7 +11,7 @@ function windowAt(glow, w, h, x, y, z, ry = 0) { glow.box(w, h, 0.04, WINGLOW, x
 
 function mTemple(s = 1) {
   const gb = new GB(), gl = new GB();
-  gb.box(5 * s, 0.35, 4 * s, K.conc, 0, 0.17, 0);
+  gb.box(5 * s, 0.75, 4 * s, K.conc, 0, -0.03, 0);
   gb.box(4.2 * s, 2.0 * s, 3 * s, K.tRed, 0, 0.35 + s, 0);
   gb.box(1.3 * s, 1.5 * s, 0.1, K.woodD, 0, 0.35 + 0.75 * s, 1.5 * s + 0.02);
   for (const x of [-1.7, -0.75, 0.75, 1.7]) gb.cyl(0.13 * s, 0.13 * s, 2 * s, K.tRed, x * s, 0.35 + s, 1.72 * s, 10);

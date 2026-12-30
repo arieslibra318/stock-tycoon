@@ -3,7 +3,8 @@
    ========================================================= */
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'stock-tycoon-v1';
-const S0 = () => ({ seed: (Math.random() * 1e9) | 0, day: 1, season: 1, cash: START_CASH, hold: {}, mar: {}, sht: {}, eggs: {}, certs: [], bullSeason: 0, speed: 1, wOver: {}, goalSeen: {}, tradeDay: 0, izDay: 0, notesSeen: false, usedMargin: false, deposit: 0, depDay: 0, ponziGone: false, phone: false, rumors: [], talked: {}, rank: 0, seen: [], dayStartNet: START_CASH, min: 7 * 60, music: false, sfx: false, pos: null, won: false });
+// mk：籌碼機制的版本；舊存檔沒有這個值，從下個月開始才套用
+const S0 = () => ({ mk: 1, seed: (Math.random() * 1e9) | 0, day: 1, season: 1, cash: START_CASH, hold: {}, mar: {}, sht: {}, eggs: {}, certs: [], bullSeason: 0, speed: 1, wOver: {}, goalSeen: {}, tradeDay: 0, izDay: 0, notesSeen: false, usedMargin: false, deposit: 0, depDay: 0, ponziGone: false, phone: false, rumors: [], talked: {}, rank: 0, seen: [], dayStartNet: START_CASH, min: 7 * 60, music: false, sfx: false, pos: null, won: false });
 let S = S0();
 const GAME = { mode: 'title', started: false, busy: false, t: 0, idxTicks: [] };
 const MK = { path: null, k: -1, prices: null };
@@ -11,7 +12,7 @@ const MK = { path: null, k: -1, prices: null };
 const QUICK_KEY = 'stock-tycoon-quick';
 function hasSave() { try { return !!localStorage.getItem(QUICK_KEY); } catch (e) { return false; } }
 function saveGame() { }
-function loadGame() { try { const j = JSON.parse(localStorage.getItem(QUICK_KEY)); const s = j && (j.s || j); if (s && s.seed) { S = Object.assign(S0(), s); return true; } } catch (e) { } return false; }
+function loadGame() { try { const j = JSON.parse(localStorage.getItem(QUICK_KEY)); const s = j && (j.s || j); if (s && s.seed) { S = Object.assign(S0(), s, { mk: s.mk || 0 }); return true; } } catch (e) { } return false; }
 // 舊版的自動存檔搬進暫存點，避免進度不見
 try { const old = localStorage.getItem(SAVE_KEY); if (old && !localStorage.getItem(QUICK_KEY)) localStorage.setItem(QUICK_KEY, old); if (old) localStorage.removeItem(SAVE_KEY); } catch (e) { }
 
@@ -187,7 +188,8 @@ const CAMTIGHT = [[3.4, 1.5], [2.6, 1.48], [2, 1.45], [2.2, 0.2], [1.8, 0], [1.5
 function zoneCam(d0, p0) {
   const up = PL.dir; let z = null; for (let i = 2; i < OPEN.length; i++) if (angDist(up, OPEN[i].d) < OPEN[i].r + 0.6) z = OPEN[i]; if (!z) return null;
   const near = SOLID.concat(CAMBOX).filter(s => !s.nocam && s.d.dot(up) > 0.86), cr = CROWNS.filter(c => c.up.dot(up) > 0.86); _za.copy(up).multiplyScalar(R + 1.5);
-  const ok = (d, p) => { _zb.copy(up).multiplyScalar(R + 1.1 + Math.sin(p) * d).addScaledVector(PL.camF, -Math.cos(p) * d); return _zb.length() - R > 0.7 && segClear(_za, _zb, near, cr, tight); }; let tight = false, r = null;
+  const ok = (d, p) => { _zb.copy(up).multiplyScalar(R + 1.1 + Math.sin(p) * d).addScaledVector(PL.camF, -Math.cos(p) * d); const h = _zb.length() - R; if (h < 1.75) { _zv.copy(_zb).normalize(); if (roadDist(_zv) > WALK_W + 0.1 && angDist(_zv, z.d) > z.r + 0.1) return false; }   // 低角度時不要退到圍籬外面
+    return h > 0.7 && segClear(_za, _zb, near, cr, tight); }; let tight = false, r = null;
   for (const [k, dp] of CAMTRY) { const d = d0 * k, p = p0 + dp; if (p >= -0.12 && p <= 1.35 && ok(d, p)) { r = [d, p]; break; } }
   if (!r) { tight = true; r = CAMTIGHT.find(q => ok(q[0], q[1])) || [1.2, 1.35]; r = [r[0], r[1]]; }
   r.hit = q => !ok(q[0], q[1]); return r;

@@ -64,7 +64,7 @@ const ROOMS = {
   },
   home: {
     name: '住處', place: 'home', get w() { return [6, 8, 10, 13][houseTier()]; }, get d() { return [5, 6, 7, 9][houseTier()]; },
-    key: () => houseTier(),
+    key: () => houseTier() + '-' + souvN(),
     build(g, room) {
       const t = houseTier(), w = room.w, d = room.d, gb = new GB(), gl = new GB();
       shell(gb, w, d, [0xb99b74, 0xc9b28c, 0xd6c3a0, 0xe9e1d2][t], [0xd8cdb4, 0xe6dcc8, 0xf0e8d6, 0xf6f1e6][t]);
@@ -76,6 +76,8 @@ const ROOMS = {
       if (t >= 1) { gb.box(0.25, 0.12, 0.2, 0xd7263d, w / 2 - 0.8, 0.82, -d / 2 + 0.55); }                                   // 家用電話
       if (t >= 2) { gb.box(2.2, 0.5, 0.9, 0x5a3b2a, 0, 0.25, 0.6); gb.box(2.2, 0.5, 0.2, 0x5a3b2a, 0, 0.6, 1.0); room.obs.push({ x: 0, z: 0.7, w: 2.4, d: 1.1 }); } // 沙發
       if (t >= 3) { gb.box(1.6, 1.1, 0.6, 0x111111, -w / 2 + 1.2, 0.55, d / 2 - 1.6); room.obs.push({ x: -w / 2 + 1.2, z: d / 2 - 1.6, w: 1.8, d: 0.8 }); gl.sph(0.5, 0xfff2b0, 0, 3.6, 0, 1.4, 0.6, 1.4, 8); gb.cyl(0.03, 0.03, 0.6, 0xc8a02f, 0, 3.95, 0); } // 鋼琴、水晶燈
+      // 右邊牆上的架子：擺股東會紀念品，收集越多越滿
+      { const n = souvN(), z0 = 0.4 - d / 4; for (let r = 0; r < 3; r++) gb.box(0.34, 0.05, 1.9, 0x8f6b48, w / 2 - 0.2, 1.1 + r * 0.5, z0); for (const z of [-0.93, 0.93]) gb.box(0.34, 1.35, 0.05, 0x6b4a3a, w / 2 - 0.2, 1.6, z0 + z); for (let k = 0; k < Math.min(24, n); k++) { const y = 1.13 + (k / 8 | 0) * 0.5, z = z0 - 0.77 + (k % 8) * 0.22, c = [0xd7263d, 0x2b7f86, 0xf2c14e, 0xf4efe4, 0x5f9e6a, 0x7fb3d6, 0xe8742b][k * 5 % 7]; if (k % 3 === 0) gb.cyl(0.07, 0.06, 0.18, c, w / 2 - 0.2, y + 0.09, z, 10); else if (k % 3 === 1) gb.box(0.14, 0.16, 0.13, c, w / 2 - 0.2, y + 0.08, z); else gb.sph(0.085, c, w / 2 - 0.2, y + 0.085, z, 1, 1, 1, 8); } }
       for (let k = 0; k < [1, 1, 2, 3][t]; k++) gb.box(1.2, 1.2, 0.05, 0x9fd6e8, -w / 2 + 2.8 + k * 2.4, 2.2, -d / 2 + 0.03);  // 窗
       g.add(gb.mesh(true)); g.add(new THREE.Mesh(gl.geometry(), GLOW));
       sign(g, ['我的戰績', '成就・公司圖鑑'], 0, 2.2, -d / 2 + 0.12, 1.4, 0.8, '#f3e7cc', '#2b2622');
