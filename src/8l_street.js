@@ -1,5 +1,5 @@
 /* =========================================================
-   street：下雨的積水與雨傘、夜晚的路燈與車燈、路上的紙屑、路人的反應（都是場景反應，不影響任務）
+   street：下雨的積水與雨傘、夜晚的路燈與車燈、路人的反應（都是場景反應，不影響任務）
    ========================================================= */
 
 /* ---------- 車燈：車頭的光照在路面上，煞車時尾燈變亮 ---------- */
@@ -18,7 +18,7 @@ function sphereDisc(dir, rad, rings, seg, h, shape, out) {
   const f = tangentize(Math.abs(dir.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), dir), r = new V3().crossVectors(dir, f), at = (i, k) => { const u = i / rings, a = k / seg * Math.PI * 2, q = rad * u * (shape ? shape(a) : 1), sx = shape ? 1.5 : 1, d = dir.clone().addScaledVector(f, Math.cos(a) * q / R).addScaledVector(r, Math.sin(a) * q * sx / R).normalize(); return [d.clone().multiplyScalar(R + groundH(d) + h), 1 - u, d]; };
   for (let i = 0; i < rings; i++) for (let k = 0; k < seg; k++) for (const [a, b] of [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]) { const [p, e, d] = at(a, b); out.p.push(p.x, p.y, p.z); out.e.push(e); out.n.push(d.x, d.y, d.z); }
 }
-let POOLS = null, PUDDLE = null, RIPPLE = null, DROPS = null, LITTER = null; const PUDS = [];
+let POOLS = null, PUDDLE = null, RIPPLE = null, DROPS = null; const PUDS = [];
 
 /* ---------- 雨天的水窪：反射天空，雨滴打出漣漪；車開過去會濺水 ---------- */
 const PUD_U = { uTop: SKY_U.uTop, uHor: SKY_U.uHor, uSun: SKY_U.uSun, uSunC: SKY_U.uSunC, uTime: SKY_U.uTime, uA: { value: 0 }, uFogC: FOGU.uFogC, uFogN: FOGU.uFogN, uFogF: FOGU.uFogF };
@@ -47,29 +47,7 @@ function splash(dir, n = 10, pw = 1, along = null) {
   const U = DROPS.userData, f = tangentize(new V3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5), dir);
   for (let k = 0; k < n; k++) { const q = U.p[U.i = (U.i + 1) % U.p.length], t = f.clone().applyAxisAngle(dir, Math.random() * 6.28); q.p.copy(dir).multiplyScalar(R + groundH(dir) + 0.04); q.v.copy(t).multiplyScalar((0.6 + Math.random()) * pw).addScaledVector(dir, (1.2 + Math.random() * 1.6) * pw); if (along) q.v.addScaledVector(along, 0.8 * pw); q.l = 0.7; }
 }
-/* ---------- 路上的紙屑和落葉：車經過、人跑過、起風時會飛 ---------- */
-function buildLitter() {
-  const r = mulberry32(77), N = 34, m = LITTER = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.27, 1, 1), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), N); m.frustumCulled = false; m.userData = []; const c = new THREE.Color();
-  for (let i = 0; i < N; i++) { const leaf = i % 3 === 0, d = slot(r() < 0.5 ? 'E' : 'M', -76 + r() * 152, r() < 0.5 ? 1 : -1, 0.4 + r() * 2.5).dir; m.userData.push({ d, h: 0.015, v: new V3(), vh: 0, a: r() * 6, sp: 0, tilt: 0, s: leaf ? 0.55 : 0.7 + r() * 0.5 }); m.setColorAt(i, c.setHex(leaf ? [0x9a7a3a, 0x7a8f3f, 0xb8892f][i % 9 / 3 | 0] : [0xf4efe0, 0xe9e0c4, 0xf6d9dc][i % 3])); }
-  scene.add(m);
-}
 const _lm = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _ls = new V3(), _lp = new V3();
-function updateLitter(dt, wet) {
-  const gust = !wet && Math.random() < dt * 0.12, w = SEASON && S.day ? SEASON.weather[Math.min(S.day, DAYS)] : 'sun', storm = w === 'storm' || w === 'typhoon';
-  LITTER.userData.forEach((o, i) => {
-    const near = angDist(o.d, PL.dir) < 26; if (near && !wet || storm) {
-      for (const c of CARS) if (c.sp > 3 && c.pos && o.h < 0.3) { const d = angDist(c.pos, o.d); if (d < 1.9 + c.len / 3) { const s = tangentize(o.d.clone().sub(c.pos), o.d); o.v.addScaledVector(c.fw, c.sp * dt * 7).addScaledVector(isFinite(s.x) ? s : c.fw, c.sp * dt * 3); o.vh = Math.max(o.vh, 1 + Math.random() * 1.3); o.sp = 5 + Math.random() * 6; } }
-      if (PL.speed > 6 && o.h < 0.1 && angDist(PL.dir, o.d) < 0.7) { o.v.addScaledVector(PL.fwd, 1.2); o.vh = 0.9; o.sp = 5; }
-      if ((gust || storm && Math.random() < dt * 0.8) && o.h < 0.05) { o.v.addScaledVector(tangentize(new V3(1, 0.3, 0.2), o.d), 0.8 + Math.random() * 1.4); o.vh = 0.5 + Math.random() * 0.8; o.sp = 4; }
-    }
-    if (o.vh || o.h > 0.02 || o.v.lengthSq() > 1e-4) {
-      o.vh -= 2.4 * dt; if (o.vh < -0.55) o.vh = -0.55; o.h += o.vh * dt; const l = o.v.length(); if (l > 5) o.v.multiplyScalar(5 / l); const nd = o.d.clone().addScaledVector(o.v, dt / R).normalize(); if (roadDist(nd) < 4.2) o.d.copy(nd); else o.v.multiplyScalar(-0.3); tangentize(_lp.copy(o.v), o.d);
-      o.v.copy(_lp.multiplyScalar(o.v.length())); if (o.h <= 0.015) { o.h = 0.015; o.vh = 0; o.v.multiplyScalar(Math.exp(-dt * 7)); o.sp *= Math.exp(-dt * 9); if (l < 0.05) o.v.set(0, 0, 0); } else o.v.multiplyScalar(Math.exp(-dt * 0.9)); o.a += o.sp * dt; o.tilt = o.h > 0.03 ? o.tilt + o.sp * dt * 0.7 : 0;
-    }
-    const f = tangentize(Math.abs(o.d.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), o.d).applyAxisAngle(o.d, o.a), rt = new V3().crossVectors(o.d, f); _lm.makeBasis(rt, f, o.d); _lq.setFromRotationMatrix(_lm); if (o.tilt) _lq.multiply(_bq.setFromAxisAngle(_b1.set(1, 0.4, 0).normalize(), o.tilt));
-    _lm.compose(_lp.copy(o.d).multiplyScalar(R + groundH(o.d) + o.h), _lq, _ls.setScalar(near ? o.s : 0)); LITTER.setMatrixAt(i, _lm);
-  }); LITTER.instanceMatrix.needsUpdate = true; LITTER.visible = GAME.mode !== 'interior';
-}
 
 /* ---------- 雨傘 ---------- */
 function mkUmb(col, col2) {
@@ -92,7 +70,7 @@ function npcReact(n, d, dt) {
 }
 /* ---------- 每一幀 ---------- */
 function buildStreetLife() {
-  buildPuddles(); buildLitter(); const out = { p: [], e: [], n: [] }; for (const d of LAMPS) sphereDisc(d, 2.5, 4, 18, 0.03, null, out);
+  buildPuddles(); const out = { p: [], e: [], n: [] }; for (const d of LAMPS) sphereDisc(d, 2.5, 4, 18, 0.03, null, out);
   const g = new THREE.BufferGeometry(), c = new Float32Array(out.p.length); out.e.forEach((e, i) => { c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = e * e * (3 - 2 * e); }); g.setAttribute('position', new THREE.Float32BufferAttribute(out.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); POOL_MAT.side = THREE.DoubleSide;
   POOLS = new THREE.Mesh(g, POOL_MAT); POOLS.renderOrder = 2; scene.add(POOLS);
 }
@@ -113,12 +91,9 @@ function updateStreetLife(dt) {
     for (const c of CARS) if (c.sp > 2.5 && c.pos && GAME.t - p.t > 0.4) { const l = carLocal(c, p.d); if (l && Math.abs(l.along) < c.len / 2 && Math.abs(l.lat) < c.hw + p.r * 0.7) { p.t = GAME.t; splash(p.d, 16, 1.25, c.fw); if (angDist(p.d, PL.dir) < 2.1 && GAME.t - splT > 8) { splT = GAME.t; sfx('splash'); PL.ch.stag = 0.4; hurt('rain', 14, '被車濺了一身水！'); } } }
   }
   if (GAME.started) umbrella(PL.ch, wet && gnd && !(CARRY && !CARRY.hand) && !underRoof(PL.dir), 1);
-  updateLitter(dt, w > 0.5); streetSound(dt, wet, gnd);
+  streetSound(dt, wet, gnd);
 }
-function newStreetDay() {
-  for (const n of NPCS) if (n.gift) { n.gift.remove(); n.gift = null; }
-  for (const b of PR.list.slice()) if (!b.held) b.reset();   // 隔天店家都收拾好了
-}
+function newStreetDay() { for (const n of NPCS) if (n.gift) { n.gift.remove(); n.gift = null; } }   // 送到的東西隔天就收走
 // 腳步聲、雨聲（音效打開時才有）
 function streetSound(dt, wet, gnd) {
   if (!AU.ctx) return; const on = wet && S.sfx && GAME.mode !== 'title' && !GAME.paused;

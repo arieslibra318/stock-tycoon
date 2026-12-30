@@ -447,7 +447,7 @@ const CREDITS_HTML = `<div class="guide">
   <h4>音樂與音效</h4>
   <ul><li>背景音樂〈Calculated Ascent〉（盤中）、〈Ready for the First Move〉（其他時段）：作者提供的原創音樂。</li><li>結局配樂與音效：瀏覽器即時合成，沒有使用外部音檔。</li></ul>
   <h4>第三方元件</h4>
-  <ul><li>街上 14 種道具的外形、摩擦與彈性係數：<b>NVIDIA SimReady Assets</b>（huggingface.co/datasets/nvidia/simready-assets），© NVIDIA，CC BY 4.0。已修改：減面、貼圖改成單色面、調整大小，部分重量改用較合理的估計值。</li>
+  <ul><li>委託物品（便當、柳丁紙箱、高粱酒）的外形：<b>NVIDIA SimReady Assets</b>（huggingface.co/datasets/nvidia/simready-assets），© NVIDIA，CC BY 4.0。已修改：減面、貼圖改成單色面、調整大小。</li>
   <li>3D 引擎 <b>three.js r128</b>：MIT License，© 2010–2021 three.js authors。</li>
   <li>字型 <b>Huninn（jf open 粉圓）</b>、<b>Noto Serif TC</b>、<b>VT323</b>：SIL Open Font License 1.1，由 Google Fonts 提供。App 圖示也是用 Noto Serif TC 繪製。</li></ul>
   <h4>資料與內容</h4>

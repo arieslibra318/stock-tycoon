@@ -73,7 +73,7 @@ const NPCS = [
   { id: 'vendor', name: '菜販阿珠', look: 'vendor', road: 'E', s: 28, side: -1, off: 2.6, role: 'auntie', rel: 0.32, day: true },
   { id: 'whale', name: '大戶阿忠', look: 'whale', road: 'E', s: 44.4, side: -1, off: 3.7, role: 'whale', rel: 0.72, night: true, appear: () => false },
   { id: 'mama', name: '居酒屋老闆娘', look: 'mama', road: 'E', s: 47.6, side: -1, off: 3.7, role: 'mama', rel: 0.6, night: true, appear: () => false },
-  { id: 'monk', name: '廟公', look: 'monk', road: 'M', s: 13, side: 1, off: 2.8, role: 'temple' },
+  { id: 'monk', name: '廟公', look: 'monk', road: 'M', s: TEMPLE_S, side: 1, off: 2.8, role: 'temple' },
   { id: 'taxi', name: '運將阿輝', look: 'taxi', road: 'M', s: 30, side: -1, off: 2.6, role: 'taxi', rel: 0.45 },
   { id: 'phone', name: '通訊行小姐', look: 'phone', road: 'E', s: -62, side: 1, off: 2.6, role: 'phone' },
   { id: 'landlady', name: '房東太太', look: 'landlady', road: 'E', s: 62, side: -1, off: 2.6, role: 'home' },
@@ -117,6 +117,11 @@ function setPlayerAt(dir, face) { PL.dir.copy(dir).normalize(); const f = face ?
 const _ax = new V3(), _q2 = new THREE.Quaternion();
 function pushOut(nd) {
   for (const c of COLLIDERS) { const d = angDist(nd, c.d), r = c.r + 0.3; if (d < r && d > 1e-4) { const away = tangentize(nd.clone().sub(c.d), nd); _ax.crossVectors(nd, away).normalize(); nd.applyAxisAngle(_ax, (r - d) / R); } }
+  for (const s of SOLID) {   // 房子、廟：從最近的那一面推出去
+    if (s.d.dot(nd) < 1 - (s.r + 0.3) * (s.r + 0.3) / (2 * R * R)) continue;
+    _cs.copy(nd).multiplyScalar(R).applyMatrix4(s.inv); const x = s.hw + 0.3 - Math.abs(_cs.x), f = s.z1 + 0.3 - _cs.z, b = _cs.z - s.z0 + 0.3; if (x <= 0 || f <= 0 || b <= 0) continue;
+    const k = Math.min(x, f, b); if (k === x) nd.addScaledVector(s.ax[0], Math.sign(_cs.x || 1) * x / R); else nd.addScaledVector(s.ax[2], (k === f ? f : -b) / R); nd.normalize();
+  }
   for (const n of NPCS) { if (!n.ch.root.visible) continue; const d = angDist(nd, n.dir), r = 0.65; if (d < r && d > 1e-4) { const away = tangentize(nd.clone().sub(n.dir), nd); _ax.crossVectors(nd, away).normalize(); nd.applyAxisAngle(_ax, (r - d) / R); } }
   return nd.normalize();
 }
@@ -165,8 +170,37 @@ function clearPitch(d, p0) {
   for (let p = p0; p > 0.1; p -= 0.05) { const w = Math.cos(p) * d, h = 1.1 + Math.sin(p) * d; if (!L.some(t => { if (t > w + 0.7) return false; const y = 1.3 + (h - 1.3) * Math.min(1, t / w); return y > 2.45 && y < 6.2; })) return p; }
   return 0.1;
 }
+// 廟埕、公園、銅像旁邊：從頭部到鏡頭這條線不能穿過房子或樹冠，擋到就換個高度或拉近
+const _zp = new V3(), _zv = new V3(), _za = new V3(), _zb = new V3();
+function segClear(a, b, near, crowns, tight) {
+  for (const s of near) {
+    _zp.copy(a).applyMatrix4(s.inv); _zv.copy(b).applyMatrix4(s.inv).sub(_zp); let t0 = 0, t1 = 1; const g = s.g || (tight ? 0.03 : 0.22);
+    for (const [o, v, lo, hi] of [[_zp.x, _zv.x, -s.hw - g, s.hw + g], [_zp.y, _zv.y, -1, s.y1 + g], [_zp.z, _zv.z, s.z0 - g, s.cam + g]]) { if (Math.abs(v) < 1e-6) { if (o < lo || o > hi) t0 = 2; continue; } let u = (lo - o) / v, w = (hi - o) / v; if (u > w) [u, w] = [w, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, w); }
+    if (t0 <= t1) return false;
+  }
+  for (const c of crowns) for (let i = 1; i <= 10; i++) { _zp.copy(a).lerp(b, i / 10).sub(c.c); const y = _zp.dot(c.up), h = Math.sqrt(Math.max(0, _zp.lengthSq() - y * y)); if ((h * h) / (c.r * c.r) + (y * y) / (c.h * c.h) < 1) return false; }
+  return true;
+}
+const CAMTRY = []; for (const k of [1, 0.8, 0.62, 0.46, 0.34]) for (let i = -9; i <= 12; i++) CAMTRY.push([k, i * 0.09, Math.abs(i * 0.09) + (1 - k) * 1.3]); CAMTRY.sort((a, b) => a[2] - b[2]);
+// 背貼著高牆、又站在樹下：鏡頭改到頭頂上方，或貼近往前看
+const CAMTIGHT = [[3.4, 1.5], [2.6, 1.48], [2, 1.45], [2.2, 0.2], [1.8, 0], [1.5, 1.4], [1.4, 0.1], [1.2, 1.35]];
+function zoneCam(d0, p0) {
+  const up = PL.dir; let z = null; for (let i = 2; i < OPEN.length; i++) if (angDist(up, OPEN[i].d) < OPEN[i].r + 0.6) z = OPEN[i]; if (!z) return null;
+  const near = SOLID.concat(CAMBOX).filter(s => !s.nocam && s.d.dot(up) > 0.86), cr = CROWNS.filter(c => c.up.dot(up) > 0.86); _za.copy(up).multiplyScalar(R + 1.5);
+  const ok = (d, p) => { _zb.copy(up).multiplyScalar(R + 1.1 + Math.sin(p) * d).addScaledVector(PL.camF, -Math.cos(p) * d); return _zb.length() - R > 0.7 && segClear(_za, _zb, near, cr, tight); }; let tight = false, r = null;
+  for (const [k, dp] of CAMTRY) { const d = d0 * k, p = p0 + dp; if (p >= -0.12 && p <= 1.35 && ok(d, p)) { r = [d, p]; break; } }
+  if (!r) { tight = true; r = CAMTIGHT.find(q => ok(q[0], q[1])) || [1.2, 1.35]; r = [r[0], r[1]]; }
+  r.hit = q => !ok(q[0], q[1]); return r;
+}
 function groundCam(out) {
-  const up = PL.dir, base = up.clone().multiplyScalar(R); let d = PL.camDist, p = PL.camPitch; PL.duck = lerp(PL.duck || 0, p - clearPitch(d, p), 0.07); p -= PL.duck;
+  const up = PL.dir, base = up.clone().multiplyScalar(R); let d = PL.camDist, p = PL.camPitch;
+  const zc = zoneCam(d, p), zt = performance.now(), ze = Math.min(0.2, (zt - (PL.zt || 0)) / 1000); PL.zt = zt;
+  if (zc) {
+    if (!PL.zc) PL.zc = [d, p]; const k = 1 - Math.exp(-ze * (zc.hit(PL.zc) ? 26 : 7)); PL.zc[0] = lerp(PL.zc[0], zc[0], k); PL.zc[1] = lerp(PL.zc[1], zc[1], k); [d, p] = PL.zc;
+    out.pos.copy(base).addScaledVector(up, 1.1 + Math.sin(p) * d).addScaledVector(PL.camF, -Math.cos(p) * d); out.look.copy(base).addScaledVector(up, 1.3).addScaledVector(PL.camF, 1.2); out.up.copy(up); return;
+  }
+  if (PL.zc) { const k = 1 - Math.exp(-ze * 6); PL.zc[0] = lerp(PL.zc[0], d, k); PL.zc[1] = lerp(PL.zc[1], p, k); if (Math.abs(PL.zc[0] - d) + Math.abs(PL.zc[1] - p) < 0.05) PL.zc = null; else [d, p] = PL.zc; }
+  PL.duck = lerp(PL.duck || 0, p - clearPitch(d, p), 0.07); p -= PL.duck;
   for (let it = 0; it < 8; it++) {
     out.pos.copy(base).addScaledVector(up, 1.1 + Math.sin(p) * d).addScaledVector(PL.camF, -Math.cos(p) * d);
     const h = out.pos.length() - R; if (camOpen(out.pos.clone().normalize(), h)) break; d *= 0.8;
