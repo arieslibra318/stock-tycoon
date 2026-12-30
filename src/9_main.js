@@ -60,7 +60,7 @@ function bgmTick() {
 function updatePrompt() {
   const p = $('prompt');
   if (!NEAR || (GAME.mode !== 'ground' && GAME.mode !== 'interior') || GAME.busy) { if (!p.classList.contains('hide')) p.classList.add('hide'); return; }
-  const t = NEAR.verb || `和${NEAR.name}說話`; if ($('promptT').textContent !== t) $('promptT').textContent = t;
+  const e = errandState() === 1 && errandToday(), t = NEAR.verb || (e && NEAR.id === e.to ? `把${e.item}交給${NEAR.name}` : `和${NEAR.name}說話`); if ($('promptT').textContent !== t) $('promptT').textContent = t;
   p.querySelector('kbd').classList.toggle('hide', IS_TOUCH); p.classList.remove('hide');
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 64 : 54; camera.updateProjectionMatrix(); }
@@ -77,14 +77,14 @@ function loop() {
     if (PHASE() === 'pre' && TIME.min >= 480 && GAME.jkDay !== `${S.season}-${S.day}`) { GAME.jkDay = `${S.season}-${S.day}`; toast(`08:00 日韓開盤：日經 ${pct(SEASON.jp[S.day])}・韓股 ${pct(SEASON.kr[S.day])}`); sfx('tick'); renderTrade(); }
     updateGoals(dt); updateRain(dt); updateCerts(dt); updateStreet(dt); drawMini(dt); countSteps(dt);
     GAME.boardT = (GAME.boardT || 0) - dt; if (GAME.boardT < 0) { GAME.boardT = 5; drawBoard(); }
-    if (GAME.mode === 'interior') interiorUpdate(dt); else { movePlayer(dt); placeChar(PL.ch, PL.dir, PL.fwd, 0); PL.ch.speed = PL.speed / 5; PL.ch.update(dt, GAME.t); }
+    if (GAME.mode === 'interior') interiorUpdate(dt); else { movePlayer(dt); streetPhysics(dt); PL.h = lerp(PL.h || 0, groundH(PL.dir), 1 - Math.exp(-dt * 16)); placeChar(PL.ch, PL.dir, PL.fwd, PL.h); PL.ch.speed = PL.speed / 5; PL.ch.update(dt, GAME.t); }
     updateNPCs(dt); NEAR = GAME.mode === 'interior' ? interiorNear() : findNear(); updatePrompt(); updateTicker(); updateMarquee(dt);
     const tHide = !IS_TOUCH || GAME.busy || (GAME.mode !== 'ground' && GAME.mode !== 'interior'); if (tHide !== GAME.tHide) { GAME.tHide = tHide; $('touch').classList.toggle('hide', tHide); }
     $('marquee').classList.toggle('hide', PHASE() !== 'open'); $('hint').classList.toggle('hide', PHASE() === 'open' || GAME.mode !== 'ground');
     hudT -= dt; if (hudT < 0) { hudT = 0.5; refreshHUD(); }
   }
-  updateCars(dt, GAME.started ? PL.dir : new V3(0, 1, 0)); updateCityFx(dt); updateDoorFrames();
-  updateCamera(dt); updateLighting(); DLG.tick(dt);
+  updateCars(dt, GAME.started ? PL.dir : new V3(0, 1, 0)); updateCityFx(dt); updateStreetLife(dt); updateDoorFrames();
+  updateCamera(dt); shakeCamera(dt); updateLighting(); DLG.tick(dt);
   sky.position.copy(camera.position);
   if (!POWER || (GAME.frame = (GAME.frame || 0) + 1) % 2) renderer.render(scene, camera);
   updateLabels();
@@ -157,7 +157,7 @@ async function boot() {
     buildCity(); buildCars(); buildNPCs(); NPCS.forEach(n => n.ch.root.visible = false);
     PL.ch = new Character(LOOKS.me); scene.add(PL.ch.root); drawPortrait($('pp'), LOOKS.me);
     setPlayerAt(slot('E', 4, 1, 2.3).dir); placeChar(PL.ch, PL.dir, PL.fwd, 0);
-    applyPower(); bindInput(); drawBoard(); buildRain(); buildCerts(); buildMini(); buildMore(); ensureLifeModal(); buildDoorFrames();
+    applyPower(); bindInput(); drawBoard(); buildRain(); buildCerts(); buildMini(); buildMore(); ensureLifeModal(); buildDoorFrames(); buildProps(); buildStreetLife();
     for (const id of ['chNet', 'chCash']) { $(id).style.cursor = 'pointer'; $(id).title = '點一下看資產配置'; $(id).onclick = () => { if (GAME.started && !GAME.busy) openLife('alloc'); }; }
     $('loadTxt').classList.add('hide'); $('titleBtns').classList.remove('hide'); if (hasSave()) $('bCont').classList.remove('hide');
     $('bStart').onclick = openNewGame; $('bCont').onclick = () => startGame(true); $('bLoad').onclick = () => openSaves();

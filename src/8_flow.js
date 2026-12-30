@@ -447,7 +447,8 @@ const CREDITS_HTML = `<div class="guide">
   <h4>音樂與音效</h4>
   <ul><li>背景音樂〈Calculated Ascent〉（盤中）、〈Ready for the First Move〉（其他時段）：作者提供的原創音樂。</li><li>結局配樂與音效：瀏覽器即時合成，沒有使用外部音檔。</li></ul>
   <h4>第三方元件</h4>
-  <ul><li>3D 引擎 <b>three.js r128</b>：MIT License，© 2010–2021 three.js authors。</li>
+  <ul><li>街上 14 種道具的外形、摩擦與彈性係數：<b>NVIDIA SimReady Assets</b>（huggingface.co/datasets/nvidia/simready-assets），© NVIDIA，CC BY 4.0。已修改：減面、貼圖改成單色面、調整大小，部分重量改用較合理的估計值。</li>
+  <li>3D 引擎 <b>three.js r128</b>：MIT License，© 2010–2021 three.js authors。</li>
   <li>字型 <b>Huninn（jf open 粉圓）</b>、<b>Noto Serif TC</b>、<b>VT323</b>：SIL Open Font License 1.1，由 Google Fonts 提供。App 圖示也是用 Noto Serif TC 繪製。</li></ul>
   <h4>資料與內容</h4>
   <ul><li>公司、人物、對話都是虛構的；天氣每天由遊戲隨機產生。</li><li>市場事件改編自公開的歷史，經過重新排列，時間、順序和漲跌幅都不等於真實歷史。</li><li>遊戲不會收集任何個人資料，存檔只存在這台裝置的瀏覽器裡。</li></ul>
@@ -468,7 +469,7 @@ const GOALS = [
   { id: 'trade', daily: true, text: () => isClosed(S.day) ? '今天颱風休市，好好休息' : PHASE() === 'pre' ? '9 點開盤後，到城中證券找營業員小美下單' : '到城中證券找營業員小美下單（或按 K）', done: () => S.tradeDay === S.day || isClosed(S.day), at: 'broker', when: () => PHASE() === 'pre' || PHASE() === 'open' },
   { id: 'notes', text: () => '按 N 打開消息本，看看誰的消息比較準', done: () => S.notesSeen, when: () => S.day >= 2 || PHASE() === 'post' },
   { id: 'night', daily: true, text: () => PHASE() === 'night' ? '去月見居酒屋打探消息' : '晚上 6 點後，去月見居酒屋打探消息', done: () => S.izDay === S.day, at: 'izakaya', when: () => PHASE() === 'post' || PHASE() === 'night' },
-  { id: 'margin', text: () => '在看盤畫面試試「融資」或「融券」', done: () => S.usedMargin, at: 'broker', when: () => S.day >= 3 },
+  { id: 'margin', side: 1, text: () => '在看盤畫面試試「融資」或「融券」', done: () => S.usedMargin, at: 'broker', when: () => S.day >= 3 },
   { id: 'sleep', daily: true, text: () => '23:00 前回阿德的雅房休息（或等時間到）', done: () => false, at: 'home', when: () => PHASE() === 'night' && TIME.min > 21 * 60 },
   { id: 'rank', text: () => { const nx = RANKS[S.rank + 1]; return nx ? `目標：升級成「${nx.name}」（總資產 ${wan(nx.min)}）` : '你已經是證券大亨了！'; }, done: () => false },
 ];
@@ -476,15 +477,17 @@ let GUIDE = null, goalT = 0;
 function goalKey(g) { return g.daily ? `${g.id}@${S.season}-${S.day}` : g.id; }
 function updateGoals(dt) {
   goalT -= dt; if (goalT > 0) return; goalT = 0.4; tutTick();
-  const list = [];
+  // 主線：今天的步驟（最多 3 項）＋升級目標；支線最多一項，排在最後面
+  const list = [], side = []; let top = null;
   for (const g of GOALS) {
     if (g.when && !g.when()) continue;
     const k = goalKey(g);
     if (g.done()) { if (!S.goalSeen[k] && GAME.started) { S.goalSeen[k] = 1; if (g.id !== 'rank') { toast(`完成：${g.text().replace(/（.*?）/g, '')}`); sfx('done'); } } continue; }
-    list.push(g); if (list.length >= 4) break;
+    if (g.id === 'rank') top = g; else if (g.side) side.push(g); else if (list.length < 3) list.push(g);
   }
+  const steps = list.slice(); if (side[0] && !(S.tut != null && S.tut < TUT.length)) list.push(side[0]);
   if (GUIDE && !list.some(g => g.at === GUIDE)) GUIDE = null;
-  const html = goalsHead(list) + (goalsFolded() ? goalsPeek(list) : list.map(g => { const pl = g.at && PLACE_BY[g.at]; const d = pl ? Math.round(angDist(PL.dir, pl.front) * 10) : 0; return `<button data-g="${g.at || ''}"><span class="dot"></span><span>${g.text()}${pl && d > 25 ? `<span class="go">${GUIDE === g.at ? '帶路中' : '帶路'} ${d} 公尺</span>` : ''}</span></button>`; }).join(''));
+  const html = goalsHead(steps) + (goalsFolded() ? goalsPeek(list) : (top ? `<div class="gMain">${top.text()}</div>` : '') + list.map(g => { const pl = g.at && PLACE_BY[g.at]; const d = pl ? Math.round(angDist(PL.dir, pl.front) * 10) : 0; return `<button data-g="${g.at || ''}"${g.side ? ' class="side"' : ''}><span class="dot"></span><span>${g.side ? '順便：' : ''}${g.text()}${pl && d > 25 ? `<span class="go">${GUIDE === g.at ? '帶路中' : '帶路'} ${d} 公尺</span>` : ''}</span></button>`; }).join(''));
   const el = $('goals'); if (el._h !== html) { el._h = html; el.innerHTML = html; el.querySelectorAll('[data-gh]').forEach(b => b.onclick = () => { toggleGoals(); el._h = ''; goalT = 0; }); el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const a = b.dataset.g; if (!a) return; GUIDE = GUIDE === a ? null : a; if (GUIDE) toast(`已標出目的地：${PLACE_BY[a].name}`); goalT = 0; }); }
 }
 
@@ -803,7 +806,7 @@ function updateNPCs(dt) {
     n.fwd.lerp(tgt, 1 - Math.exp(-dt * 6)); tangentize(n.fwd, n.dir);
     if (n.walk) {
       const w = n.walk;
-      if (!n.facing && d > 2.6 && !GAME.busy) {
+      if (!n.facing && d > (n.shyT > 0 ? 0.9 : 1.7) && !GAME.busy && !(n.ch.stag > 0)) {
         n.wd = n.wd || 1;
         const ns = n.s + n.wd * w.v * (GAME.pedK || 1) * dt;
         // 下一步會撞到行駛中的車：原地等車先過（停下來讓人的車，行人就先走；車身本體仍不可穿過）
@@ -816,7 +819,8 @@ function updateNPCs(dt) {
         }
       } else n.ch.speed = 0;
     }
-    placeChar(n.ch, n.dir, n.fwd, 0); n.ch.update(dt, GAME.t);
+    if (n.walk || n.gh == null) n.gh = groundH(n.dir); npcReact(n, d, dt);
+    placeChar(n.ch, n.dir, n.fwd, n.gh); n.ch.update(dt, GAME.t);
     const near = d < 11; if (n.lod !== near) { n.lod = near; n.ch.root.traverse(o => { if (o.material === OUTLINE_THIN) o.visible = near; }); }
   }
 }

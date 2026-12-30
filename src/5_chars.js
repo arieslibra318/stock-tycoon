@@ -254,6 +254,21 @@ class Character {
     }
     if (this.wave > 0) { this.wave -= dt; aR.rotation.x = -0.2; aR.rotation.z = 2.5 + Math.sin(this.t * 14) * 0.35; }
     b.position.y += bob + (this.jumpY || 0);
+    this.gesture(dt, sp, aL, aR);
+  }
+  // 疊在基本動作上面的姿勢：說話比手勢、抱東西、伸手遞、撐傘、被撞到踉蹌
+  gesture(dt, sp, aL, aR) {
+    const b = this.body, t = this.torso, c = this.carry, tk = k => { if (!(this[k] > 0)) return 0; this[k] -= dt; return Math.max(0, this[k]); };
+    if (this.talking && !c && sp <= 0.05 && this.mode !== 'bike' && this.L.pose !== 'pray') { aR.rotation.x = -0.6 + Math.sin(this.t * 4.3) * 0.3; aR.rotation.z = 0.12 + Math.sin(this.t * 2.9) * 0.16; if (Math.sin(this.t * 0.9) > 0.3) aL.rotation.x = -0.45 + Math.sin(this.t * 3.7) * 0.2; }
+    if (this.umb) { aR.rotation.x = -1.55; aR.rotation.z = -0.1; }
+    if (c && c.hand) { aR.rotation.x = -0.75 + Math.sin(this.phase) * 0.08 * Math.min(1, sp * 4); aR.rotation.z = 0.05; }
+    else if (c) { const sw = Math.sin(this.phase * 2) * 0.05 * Math.min(1, sp * 2); aL.rotation.x = aR.rotation.x = -1.22 + sw; aL.rotation.z = -0.1; aR.rotation.z = -0.5; t.rotation.x = -0.03 - 0.13 * c.heavy; t.rotation.y *= 0.35; }
+    const rc = tk('reach'); if (rc) { const u = Math.sin(Math.min(1, rc / 0.7) * Math.PI); aL.rotation.x = Math.min(aL.rotation.x, -1.35 * u); aR.rotation.x = Math.min(aR.rotation.x, -1.35 * u); }
+    if (!sp) this.head.rotation.x = 0;
+    const sg = tk('stag'); b.rotation.x = sg ? -0.32 * Math.sin(Math.min(1, sg / 0.6) * Math.PI) : 0; b.rotation.z = sg ? 0.16 * Math.sin(sg * 16) * Math.min(1, sg / 0.4) : 0;
+    if (sg) { aL.rotation.z = -0.9 * Math.min(1, sg / 0.4); aR.rotation.z = 0.9 * Math.min(1, sg / 0.4); }
+    // 視線：旁邊有人經過時轉頭看
+    if (this.lookYaw != null) { this.gaze = lerp(this.gaze || 0, this.lookYaw, 1 - Math.exp(-dt * 5)); this.head.rotation.y = this.gaze; } else if (this.gaze) this.gaze = null;
   }
 }
 // 頭像（對話框用）

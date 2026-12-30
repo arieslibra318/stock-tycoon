@@ -159,14 +159,18 @@ function chalHTML() {
   for (const id of C.ids) { const def = CHALS[id], p = Math.min(def.n, def.p(C.c)); h += `<div class="rumor" style="grid-template-columns:1fr auto"><span><b>${def.t}</b>${def.n > 1 ? `<br><small style="color:var(--ink-soft)">進度 ${p.toLocaleString('zh-TW')}/${def.n.toLocaleString('zh-TW')}</small>` : def.end ? '<br><small style="color:var(--ink-soft)">月底結算</small>' : ''}</span>${C.done[id] ? '<span class="st ok">完成</span>' : '<span class="st wait">進行中</span>'}</div>`; }
   h += `<h4 style="margin:16px 0 6px">對手：同期的阿昌</h4><div class="sum"><span>阿昌總資產 <b>${wan(V.net)}</b></span><span>他這個月 <b class="${cls(his)}">${pct(his)}</b></span><span>你這個月 <b class="${cls(mine)}">${pct(mine)}</b></span><span>戰績 <b>${V.w} 勝 ${V.l} 敗</b></span></div>
     <p class="note">每個月底比當月績效，贏了可以拿城中證券的新人獎金 5 萬。阿昌白天站在證券行對面的騎樓下，可以去找他聊聊。</p>`;
-  h += `<h4 style="margin:16px 0 6px">街頭委託</h4><p style="font-size:14px;margin:4px 0">${!e ? '今天沒有人需要幫忙。' : est === 0 ? `今天${NPC_BY[e.from].name}好像有事想拜託你（頭上有「！」）。` : est === 1 ? `進行中：把${e.item}送給${NPC_BY[e.to].name}（${nearPlace(NPC_BY[e.to]).name}附近）。` : est === 2 ? '今天的委託已經完成。' : '今天的委託你沒有接。'}　累積完成 <b>${S.errN || 0}</b> 件。</p>
-    <p class="note">幫忙跑腿可以大幅增加交情，對方還會回送一則很可靠的消息。</p>`;
+  h += `<h4 style="margin:16px 0 6px">街頭委託</h4><p style="font-size:14px;margin:4px 0">${!e ? '今天沒有人需要幫忙。' : est === 0 ? `今天${NPC_BY[e.from].name}好像有事想拜託你（頭上有「！」）。` : est === 1 ? `進行中：把${e.item}親手交給${NPC_BY[e.to].name}（${nearPlace(NPC_BY[e.to]).name}附近）。` : est === 2 ? '今天的委託已經完成。' : '今天的委託你沒有接。'}　累積完成 <b>${S.errN || 0}</b> 件。</p>
+    <p class="note">想幫再幫，不接也沒關係。東西完好送到，對方會回送一則很可靠的消息；碰傷、淋濕或冷掉就只有走路工。</p>`;
   h += `<h4 style="margin:16px 0 6px">身分特權</h4><p style="font-size:14px;margin:4px 0">${RANKS.slice(1, 4).map((r, i) => `<b>${r.name}</b>：${PERKS[i + 1]}`).join('<br>')}</p><p class="note">目前手續費 ${+(FEE * 100).toFixed(4)}%。</p>`;
   return h;
 }
 
 /* ---------- 街頭委託：幫忙跑腿，換交情和一則可靠的消息 ---------- */
-const ERR_ITEMS = [['便當', '幫我把這個便當拿給{to}好嗎？他忙到沒時間吃飯。'], ['會錢', '這包會錢幫我交給{to}，我走不開。'], ['報紙', '{to}託我留的報紙，可以幫我拿過去嗎？'], ['藥包', '{to}的藥忘在我這裡，可以幫我送去嗎？'], ['名片', '這張名片幫我轉交給{to}，就說是我介紹的。'], ['水果', '親戚送的水果太多了，幫我分一袋給{to}。']];
+// [物品名稱, 請託的話, 貨物種類（見 8k_carry 的 CARGO）]
+const ERR_ITEMS = [
+  ['便當', '幫我把這個便當拿給{to}好嗎？他忙到沒時間吃飯，趁熱送喔。', 'bento'], ['報紙', '{to}託我留的報紙，一整捆，可以幫我搬過去嗎？別淋到雨就好。', 'news'],
+  ['水果', '親戚送的柳丁太多了，這箱幫我搬去給{to}。有點重，慢慢走。', 'oranges'], ['高粱酒', '這瓶高粱是要請{to}的，玻璃瓶很脆，不要用跑的喔。', 'kaoliang'],
+];
 const ERR_FROM = ['oldhand', 'aunt1', 'aunt2', 'kiosk', 'reporter', 'banker', 'engineer', 'shipping', 'builder', 'vendor', 'taxi', 'shoe', 'chess'];
 const ERR_TO = ['oldhand', 'kiosk', 'reporter', 'banker', 'engineer', 'shipping', 'builder', 'taxi', 'shoe', 'monk', 'landlady', 'phone', 'chess'];
 let ERR_CACHE = { key: '', e: null };
@@ -174,9 +178,9 @@ const errKey = () => `${S.season}-${S.day}`;
 function errandToday() {
   const key = S.seed + ':' + errKey(); if (ERR_CACHE.key === key) return ERR_CACHE.e;
   let e = null; const r = mulberry32((S.seed * 53 + S.day * 7919) >>> 0);
-  if (S.day >= 2 && S.day < DAYS && !(S.tut != null && S.tut < TUT.length) && r() < 0.55) {
+  if (S.day >= 2 && S.day < DAYS && !(S.tut != null && S.tut < TUT.length) && r() < 0.3) {
     const from = pickR(r, ERR_FROM), tos = ERR_TO.filter(id => id !== from && angDist(NPC_BY[id].dir, NPC_BY[from].dir) > 8), it = pickR(r, ERR_ITEMS);
-    if (tos.length) e = { from, to: pickR(r, tos), item: it[0], ask: it[1] };
+    if (tos.length) e = { from, to: pickR(r, tos), item: it[0], ask: it[1], cargo: it[2] };
   }
   ERR_CACHE = { key, e }; return e;
 }
@@ -193,23 +197,11 @@ async function moreHook(n) {
     await say(n, '阿德，你來得正好！' + e.ask.replace('{to}', to.name));
     const c = await choose(['好，我幫你送', '現在不方便']);
     S.err = { key: errKey(), st: c === 0 ? 1 : -1 };
-    if (c === 0) { await say(n, `太感謝了！${to.name}在${nearPlace(to).name}附近，今天之內送到就好。`); toast(`接下委託：把${e.item}送給${to.name}（頭上有「★」）`); sfx('tick'); }
+    if (c === 0) { await receiveCargo(n); await say(n, `太感謝了！${to.name}在${nearPlace(to).name}附近，今天之內送到就好。`); toast(`接下委託：把${e.item}親手交給${to.name}（頭上有「★」）`); }
     else await say(n, '沒關係，我再找別人。');
     return false;
   }
-  if (st === 1 && n.id === e.to) {
-    const from = NPC_BY[e.from]; S.err.st = 2; S.errN = (S.errN || 0) + 1; if (S.errN >= 5) achieve('errand');
-    await say(n, `啊，是${from.name}託你拿來的${e.item}？謝謝你特地跑這一趟！`);
-    bondUp(from, 2); if (n.rel) bondUp(n, 1); sfx('done');
-    const d2 = S.day + 1, nx = d2 <= DAYS && !isClosed(d2) ? SEASON.ret[d2] : null; let i = -1;
-    if (nx) nx.forEach((x, k) => { if (listed(k, d2) && Math.abs(x) > 0.02 && (i < 0 || Math.abs(x) > Math.abs(nx[i]))) i = k; });
-    if (i >= 0) {
-      const s = STOCKS[i], dir = nx[i] > 0 ? 1 : -1, text = `${s.name}明天會${dir > 0 ? '漲' : '跌，可以放空'}，這個消息很可靠。`;
-      S.rumors.push({ kind: 'tip', stock: s.id, dir, text: `${from.name}的謝禮：${text}`, resolve: d2, day: S.day, npc: 'errand', npcName: '委託的謝禮' }); dexSeen(s.id); $('noteBadge').classList.remove('hide');
-      await say(n, `對了，${from.name}要我轉告你：「${text}」`); toast('委託完成！謝禮記進消息本了');
-    } else { S.cash += 5000; await say(n, `${from.name}還託我拿 5,000 元的走路工給你，收下吧。`); toast('委託完成！拿到走路工 5,000 元'); }
-    return false;
-  }
+  if (st === 1 && n.id === e.to) { await deliverCargo(n, e); return true; }
   return false;
 }
 
@@ -219,6 +211,8 @@ function moreOnOrder(id, mode, buy, win) {
   if (buy) { st.buy = (st.buy || 0) + 1; if (mode === 'mar') st.mar = (st.mar || 0) + 1; if (mode === 'sht') st.sht = (st.sht || 0) + 1; const rec = S[mode === 'cash' ? 'hold' : mode][id]; if (rec && rec.since == null) rec.since = S.day; }
   else if (win === true) { st.win = (st.win || 0) + 1; c.wins = (c.wins || 0) + 1; if (mode === 'sht') { st.shortWin = (st.shortWin || 0) + 1; c.shortWin = 1; } }
   else if (win === false) st.lose = (st.lose || 0) + 1;
+  // 在櫃檯下單：小美接過單子、蓋章
+  if (GAME.mode === 'interior' && IN.id === 'broker') { const p = IN.people.find(x => x.npc === 'broker'); if (p) p.ch.reach = 0.7; PL.ch.reach = 0.7; sfx('stamp'); }
   chalCheck();
 }
 function moreDayEnd() {
@@ -242,9 +236,9 @@ function moreSeasonEnd() {
   return msgs;
 }
 GOALS.splice(1, 0,
-  { id: 'errand', daily: true, text: () => { const e = errandToday(); return e ? `委託：把${e.item}送給${NPC_BY[e.to].name}（頭上有「★」）` : ''; }, done: () => errandState() === 2, when: () => errandState() === 1 || errandState() === 2, get at() { const e = errandToday(); return e && errandState() === 1 ? nearPlace(NPC_BY[e.to]).id : undefined; } },
-  { id: 'bear', text: () => '空頭練習：用融券放空一檔股票，或到寶島銀行買黃金、存定存', done: () => { if (!bearGoalDone()) return false; S.bearDone = 1; S.cash += 1e4; setTimeout(() => toast('小美幫你申請了避險練習獎勵 1 萬元'), 900); return true; }, when: () => !!S.bearTut && !S.bearDone },
-  { id: 'chal', daily: true, text: chalGoalText, done: () => { chalCheck(); return false; }, when: () => GAME.started && !!chalGoalText() });
+  { id: 'errand', side: 1, daily: true, text: () => { const e = errandToday(); return e ? `委託：把${e.item}拿給${NPC_BY[e.to].name}（★）` : ''; }, done: () => errandState() === 2, when: () => errandState() === 1 || errandState() === 2, get at() { const e = errandToday(); return e && errandState() === 1 ? nearPlace(NPC_BY[e.to]).id : undefined; } },
+  { id: 'bear', side: 1, text: () => '空頭練習：用融券放空一檔股票，或到寶島銀行買黃金、存定存', done: () => { if (!bearGoalDone()) return false; S.bearDone = 1; S.cash += 1e4; setTimeout(() => toast('小美幫你申請了避險練習獎勵 1 萬元'), 900); return true; }, when: () => !!S.bearTut && !S.bearDone },
+  { id: 'chal', side: 1, daily: true, text: chalGoalText, done: () => { chalCheck(); return false; }, when: () => GAME.started && !!chalGoalText() });
 
 /* ---------- 結局：投資風格稱號、歷次最佳紀錄 ---------- */
 function styleOf() {

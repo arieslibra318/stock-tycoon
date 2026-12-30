@@ -132,7 +132,7 @@ function movePlayer(dt) {
   const inp = (GAME.busy || GAME.mode !== 'ground') ? { x: 0, y: 0, run: false } : moveInput();
   const up = PL.dir, rt = new V3().crossVectors(PL.camF, up);
   const md = PL.camF.clone().multiplyScalar(inp.y).addScaledVector(rt, inp.x), mag = Math.min(1, md.length());
-  const target = mag > 0.05 ? (inp.run ? 8.5 : 5) * mag : 0;
+  const target = mag > 0.05 ? (inp.run && canRun() ? 8.5 : 5) * mag * loadK() : 0;
   PL.speed = lerp(PL.speed, target, 1 - Math.exp(-dt * 9));
   if (mag > 0.05) { md.normalize(); PL.fwd.lerp(md, 1 - Math.exp(-dt * 12)); tangentize(PL.fwd, up); }
   if (PL.speed > 0.05) {
@@ -156,13 +156,24 @@ function placeChar(ch, dir, fwd, h = 0) { const right = new V3().crossVectors(di
 /* ---------- 相機 ---------- */
 const CAM = { look: new V3(), mapPos: new V3(0, 0, 1), mapUp: new V3(0, 1, 0), mapDist: R * 3.4, blend: 0 };
 const _cg = { pos: new V3(), look: new V3(), up: new V3() }, _cm = { pos: new V3(), look: new V3(), up: new V3() };
+const _cs = new V3(), _cs2 = new V3();
+// 鏡頭和阿德之間如果卡著一塊直立招牌，就把鏡頭壓低從招牌下面看過去
+function clearPitch(d, p0) {
+  _cs.crossVectors(PL.camF, PL.dir); const L = [];
+  for (const s of HANGS) { _cs2.copy(s).sub(PL.dir).multiplyScalar(R); const t = -_cs2.dot(PL.camF), l = Math.abs(_cs2.dot(_cs)); if (l < 0.85 && t > -0.2 && t < d + 1) L.push(t); }
+  if (!L.length) return p0;
+  for (let p = p0; p > 0.1; p -= 0.05) { const w = Math.cos(p) * d, h = 1.1 + Math.sin(p) * d; if (!L.some(t => { if (t > w + 0.7) return false; const y = 1.3 + (h - 1.3) * Math.min(1, t / w); return y > 2.45 && y < 6.2; })) return p; }
+  return 0.1;
+}
 function groundCam(out) {
-  const up = PL.dir, base = up.clone().multiplyScalar(R); let d = PL.camDist, p = PL.camPitch;
+  const up = PL.dir, base = up.clone().multiplyScalar(R); let d = PL.camDist, p = PL.camPitch; PL.duck = lerp(PL.duck || 0, p - clearPitch(d, p), 0.07); p -= PL.duck;
   for (let it = 0; it < 8; it++) {
     out.pos.copy(base).addScaledVector(up, 1.1 + Math.sin(p) * d).addScaledVector(PL.camF, -Math.cos(p) * d);
     const h = out.pos.length() - R; if (camOpen(out.pos.clone().normalize(), h)) break; d *= 0.8;
   }
   out.look.copy(base).addScaledVector(up, 1.3).addScaledVector(PL.camF, 1.2); out.up.copy(up);
+  // 雙手抱著東西時鏡頭往右讓一點，看得到手上的東西
+  PL.side = lerp(PL.side || 0, typeof CARRY !== 'undefined' && CARRY && !CARRY.hand && d > 3 ? 1 : 0, 0.05); if (PL.side > 0.01) { _cs.crossVectors(PL.camF, up); const q = _cs2.copy(out.pos).addScaledVector(_cs, 1.1 * PL.side); if (roadDist(q.clone().normalize()) < 2.7) out.pos.copy(q); out.look.addScaledVector(_cs, 0.25 * PL.side); }
 }
 function updateCamera(dt) {
   if (GAME.mode === 'interior') return interiorCamera(dt);

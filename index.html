@@ -104,6 +104,12 @@ table.q th:first-child,table.q td:first-child{text-align:left}
 table.q td{padding:7px 6px;border-bottom:1.5px dashed #d8c9a8;text-align:right;white-space:nowrap}
 table.q td .sec{display:block;font-size:11px;color:var(--ink-soft)}
 .tw{overflow-x:auto}
+#cargo{position:absolute;left:12px;bottom:calc(48px + env(safe-area-inset-bottom,0px));padding:8px 12px;font-size:13px;line-height:1.5;min-width:172px;pointer-events:none}
+#cargo b{display:block;font-size:14px}#cargo small{display:block;color:var(--ink-soft);font-size:12px}
+.cgRow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin-top:3px;font-size:12px}
+.cgBar{height:9px;border:1.5px solid var(--ink);border-radius:5px;overflow:hidden;background:#fff}.cgBar i{display:block;height:100%}
+.gMain{font-weight:700;font-size:14px;padding:2px 0 5px;border-bottom:1.5px dashed #d8c9a8;margin-bottom:4px}
+.goals button.side{color:var(--ink-soft);font-size:12px}
 .lbl.door{background:#ff8a1f;color:#fff;border-color:var(--ink)}
 .alBar{display:flex;height:22px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:6px 0 10px}
 .alBar span{min-width:2px}
@@ -119,6 +125,8 @@ table.q td .sec{display:block;font-size:11px;color:var(--ink-soft)}
   #tl .chips{gap:4px}#tl .chip{padding:2px 7px;font-size:12px}#tl .chip i{font-size:10px}
   #chStep{display:none}
   html body #toasts{top:auto;bottom:calc(262px + env(safe-area-inset-bottom,0px));width:calc(100vw - 32px)}
+  html body #cargo{position:static;align-self:flex-start;min-width:150px;max-width:56vw;padding:5px 9px;font-size:12px}
+  #cargo b{font-size:12.5px}#cargo small{font-size:11px}
   html body .toast{font-size:13px;padding:6px 12px;text-align:center}
 }
 @media (orientation:landscape) and (max-height:500px){
@@ -130,6 +138,8 @@ table.q td .sec{display:block;font-size:11px;color:var(--ink-soft)}
   html body #ticker{top:calc(56px + env(safe-area-inset-top,0px))}
   html body #mini.touch{top:calc(98px + env(safe-area-inset-top,0px));width:88px;height:88px}
   html body #hint{display:none}
+  html body #cargo{position:static;align-self:flex-start;padding:4px 8px;font-size:11px;min-width:140px;max-width:30vw}
+  #cargo b{font-size:12px}#cargo small{font-size:11px}
   #joy{width:100px;height:100px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
   #tbtns{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
   .tb{width:52px;height:52px}.tb.big{width:64px;height:64px}
@@ -587,6 +597,7 @@ const NEON_COL = [0xff4fa3, 0x3ff0e0, 0xffe14a, 0x7cff6b, 0xff6a3a];
 const NEON_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
 const STEAM = [];
 const COLLIDERS = [];
+const LAMPS = [], HANGS = [];   // HANGS：直立招牌的位置，鏡頭要閃開
 function matFrom(dir, fwd, h = 0) {
   const right = new V3().crossVectors(dir, fwd), m = new THREE.Matrix4();
   m.makeBasis(right, dir, fwd); m.setPosition(dir.clone().multiplyScalar(R + h)); return m;
@@ -627,7 +638,7 @@ function addSignQuad(m, cx, cy, cz, w, h, ry, cell) {
 }
 // 直立招牌：從騎樓伸出來，兩面都看得到
 function verticalSign(m, x, y, z, text, bg, fg) {
-  const cell = signCell(text, bg, fg, true);
+  const cell = signCell(text, bg, fg, true); if (cell) HANGS.push(localToDir(m, x, z));
   addSignQuad(m, x, y, z, 0.75, 3.0, Math.PI / 2, cell); addSignQuad(m, x, y, z, 0.75, 3.0, -Math.PI / 2, cell);
   const gb = new GB(); gb.box(0.08, 3.1, 0.1, 0x555555, x, y, z - 0.42); gb.box(0.08, 3.1, 0.1, 0x555555, x, y, z + 0.42);
   CITY.merge(gb, m);
@@ -647,14 +658,14 @@ function mScooter(gb, x, z, col) {
   for (const zz of [0.34, -0.32]) gb.cyl(0.15, 0.15, 0.09, 0x222222, x, 0.15, z + zz, 10, 0, 0, Math.PI / 2);
 }
 function mShop(w, fl, o = {}) {
-  const gb = new GB(), gl = new GB(), tile = o.tile || TILES[rnd() * TILES.length | 0];
+  const sc = [], gb = new GB(), gl = new GB(), tile = o.tile || TILES[rnd() * TILES.length | 0];
   gb.box(w, FLH, D - 1.5, 0x7d756b, 0, FLH / 2, -0.75);
   if (o.open === true || (o.open !== false && rnd() < 0.6)) { gl.box(w * 0.82, FLH * 0.72, 0.05, 0xfff0d0, 0, 1.15, D / 2 - 1.48); for (let i = 0; i < 4; i++) gb.box(rr(0.4, 0.8), rr(0.3, 0.9), 0.5, [0xd7263d, 0xf2c14e, 0x2b7f86, 0xffffff][i], -w / 3 + i * w / 5, 0.35, D / 2 - 1.9); }
   else { gb.box(w * 0.86, FLH * 0.86, 0.06, 0xa9adb0, 0, FLH * 0.43, D / 2 - 1.47); for (let k = 0; k < 6; k++) gb.box(w * 0.86, 0.03, 0.08, 0x888c8f, 0, 0.3 + k * 0.32, D / 2 - 1.45); }
   gb.box(w, 0.22, 1.5, tile, 0, FLH - 0.11, D / 2 - 0.75);
   for (const s of [-1, 1]) gb.box(0.42, FLH, 0.42, tile, s * (w / 2 - 0.21), FLH / 2, D / 2 - 0.21);
   gb.box(w, 0.06, 1.5, 0xb85c4a, 0, 0.03, D / 2 - 0.75);   // 騎樓地磚
-  if (rnd() < 0.6) { const n = 1 + (rnd() * Math.min(3, w / 1.4) | 0); for (let k = 0; k < n; k++) mScooter(gb, -w / 2 + 0.8 + k * ((w - 1.6) / Math.max(1, n - 1 || 1)), D / 2 - 1.15, SCOOTER_COL[rnd() * SCOOTER_COL.length | 0]); }
+  if (rnd() < 0.6) { const n = 1 + (rnd() * Math.min(3, w / 1.4) | 0); for (let k = 0; k < n; k++) { const x = -w / 2 + 0.8 + k * ((w - 1.6) / Math.max(1, n - 1 || 1)); mScooter(gb, x, D / 2 - 1.15, SCOOTER_COL[rnd() * SCOOTER_COL.length | 0]); sc.push(x); } }
   for (let f = 1; f < fl; f++) {
     const y0 = f * FLH;
     gb.box(w, FLH, D, tile, 0, y0 + FLH / 2, 0);
@@ -674,7 +685,7 @@ function mShop(w, fl, o = {}) {
   for (const [x, z, sw, sd] of [[0, D / 2 - 0.06, w, 0.12], [0, -D / 2 + 0.06, w, 0.12], [w / 2 - 0.06, 0, 0.12, D], [-w / 2 + 0.06, 0, 0.12, D]]) gb.box(sw, 0.5, sd, tile, x, top + 0.25, z);
   if (rnd() < 0.6) { gb.cyl(0.45, 0.45, 0.9, rnd() < 0.5 ? 0xd9dcde : 0x3b7fc4, rr(-w / 4, w / 4), top + 0.75, -D / 2 + 1.2, 12); gb.box(0.9, 0.3, 0.9, 0x666666, 0, top + 0.15, -D / 2 + 1.2); }
   if (rnd() < 0.45) { const c = [0x4f86b8, 0x5f9e6a, 0xa8553e, 0x8a9aa0][rnd() * 4 | 0]; gb.box(w - 0.4, 1.8, D * 0.55, 0xbcbcb4, 0, top + 0.9, -D * 0.15); for (let k = 0; k < 7; k++) gb.box(w - 0.2, 0.06, D * 0.6, c, 0, top + 1.85 + (k % 2) * 0.05, -D * 0.15 - D * 0.27 + k * D * 0.09, 0, 0.12); }
-  return { gb, gl, top };
+  return { gb, gl, top, sc };
 }
 function placeBuilding(road, s, side, w, fl, o = {}) {
   const sl = slot(road, s, side, OFF + D / 2);
@@ -687,6 +698,8 @@ function placeBuilding(road, s, side, w, fl, o = {}) {
   if (o.hsign && rnd() < 0.55) { const sw = Math.min(w * 0.92, 7.6) + 0.14, sh = sw / 4 + 0.14, nc = NEON_COL[rnd() * NEON_COL.length | 0], ng = new GB(), y = FLH + 0.42, z = D / 2 + 0.12; ng.box(sw, 0.05, 0.05, nc, 0, y + sh / 2, z); ng.box(sw, 0.05, 0.05, nc, 0, y - sh / 2, z); ng.box(0.05, sh, 0.05, nc, -sw / 2, y, z); ng.box(0.05, sh, 0.05, nc, sw / 2, y, z); NEONGB.merge(ng, m); }
   if (o.vsign !== false && fl >= 3) verticalSign(m, (rnd() < 0.5 ? -1 : 1) * (w / 2 - 0.3), FLH + 1.75, D / 2 + 0.5, o.vsign || SHOP_TXT[rnd() * SHOP_TXT.length | 0], sc[0], sc[1]);
   for (const sx of [-1, 1]) COLLIDERS.push({ d: localToDir(m, sx * (w / 2 - 0.21), D / 2 - 0.21), r: 0.32 });
+  // 停在騎樓的機車：車頭、車尾各一個圓，人和東西都不會再穿過去
+  for (const x of b.sc || []) for (const z of [0.22, -0.2]) { const d = localToDir(m, x, D / 2 - 1.15 + z); COLLIDERS.push({ d, r: 0.17 }); }
   return { m, sl, b };
 }
 
@@ -694,18 +707,55 @@ function placeBuilding(road, s, side, w, fl, o = {}) {
 function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
 const ASPHALT = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#5b5a58'; g.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},${rr(0.04, 0.12)})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.fillStyle = '#f1f0ea'; g.fillRect(6, 0, 4, h); g.fillRect(w - 10, 0, 4, h); g.fillStyle = '#f2c14e'; g.fillRect(w / 2 - 5, 0, 3, h); g.fillRect(w / 2 + 2, 0, 3, h); });
 const BRICK = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#9c4a3a'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 16; x < w + 32; x += 32) { g.fillStyle = ['#b5584a', '#a9503f', '#be6352'][(x + y) / 16 % 3 | 0]; g.fillRect(x - 15, y + 1, 30, 14); } });
+const ROAD_MATS = { asphalt: [], brick: [] };   // 下雨時一起變深
+// 橫向也要切段：整條路只用一片平面的話，中間會陷進球面底下，露出破片
 function ringStrip(road, w0, w1, h, tex, rep) {
-  const r = ROADS[road], N = 260, pos = [], uv = [], idx = [];
+  const r = ROADS[road], N = 260, K = Math.max(1, Math.ceil(Math.abs(w1 - w0) / 0.6)), pos = [], uv = [], idx = [];
   for (let i = 0; i <= N; i++) {
     const a = i / N * Math.PI * 2, c = r.u.clone().multiplyScalar(Math.cos(a)).addScaledVector(r.v, Math.sin(a));
-    for (const [k, w] of [[0, w0], [1, w1]]) {
-      const p = c.clone().addScaledVector(r.n, w / R).normalize().multiplyScalar(R + h);
-      pos.push(p.x, p.y, p.z); uv.push(k, a * R / rep);
+    for (let k = 0; k <= K; k++) {
+      const p = c.clone().addScaledVector(r.n, lerp(w0, w1, k / K) / R).normalize().multiplyScalar(R + h);
+      pos.push(p.x, p.y, p.z); uv.push(k / K, a * R / rep);
     }
-    if (i < N) { const b = i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+    if (i < N) for (let k = 0; k < K; k++) { const b = i * (K + 1) + k, d = b + K + 1; idx.push(b, d, b + 1, b + 1, d, d + 1); }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - h * 20, polygonOffsetUnits: -1 })); m.receiveShadow = true; scene.add(m); return m;
+  // 三角形一律朝外，不然其中一條街的地面會被當成背面、整片偏暗
+  { const [a, b, c] = [0, 1, 2].map(k => new V3().fromArray(pos, idx[k] * 3)); if (b.clone().sub(a).cross(c.clone().sub(a)).dot(a) < 0) for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(sphereNormals(pos), 3));
+  const mat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - h * 20, polygonOffsetUnits: -1 });
+  ROAD_MATS[tex === ASPHALT ? 'asphalt' : 'brick'].push(mat);
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
+}
+const sphereNormals = pos => { const n = new Float32Array(pos.length); for (let i = 0; i < pos.length; i += 3) { const l = Math.hypot(pos[i], pos[i + 1], pos[i + 2]); n[i] = pos[i] / l; n[i + 1] = pos[i + 1] / l; n[i + 2] = pos[i + 2] / l; } return n; };
+
+/* ---------- 人行道：比馬路高一階，邊緣有路緣石；路口留缺口 ---------- */
+const WALK_IN = ROAD_W, WALK_OUT = 3.06, WALK_H = 0.1, ASPH_H = 0.02;
+const latOf = (p, rd) => Math.asin(clamp(p.dot(ROADS[rd].n), -1, 1)) * R;
+const isWalkway = p => { const a = Math.abs(latOf(p, 'E')), b = Math.abs(latOf(p, 'M')); return (a > WALK_IN && a < WALK_OUT && b > ROAD_W + 0.3) || (b > WALK_IN && b < WALK_OUT && a > ROAD_W + 0.3); };
+// 腳下的地面高度：馬路、人行道、騎樓各不相同，人和東西都站在這個高度上
+function groundH(p) { const d = roadDist(p); return d < ROAD_W ? ASPH_H + 0.005 : isWalkway(p) ? WALK_H : d < 4.65 ? 0.05 : 0; }
+function raisedWalk(road, side) {
+  const N = 520, other = road === 'E' ? 'M' : 'E', at = (i, w, h) => { const a = i / N * Math.PI * 2, r = ROADS[road]; return r.u.clone().multiplyScalar(Math.cos(a)).addScaledVector(r.v, Math.sin(a)).addScaledVector(r.n, side * w / R).normalize().multiplyScalar(R + h); };
+  const open = i => Math.abs(latOf(at(i + 0.5, 2.4, 0).normalize(), other)) > ROAD_W + 0.3, eps = road === 'E' ? 0 : 0.004;
+  const top = { p: [], uv: [] }, edge = { p: [], c: [] };
+  const _qa = new V3(), _qb = new V3(), quad = (o, a, b, c, d, face) => { const ok = _qa.copy(b).sub(a).cross(_qb.copy(c).sub(a)).dot(face || a) > 0; ok ? o.p.push(a, b, c, b, d, c) : o.p.push(a, c, b, b, c, d); return ok; };
+  const toRoad = ROADS[road].n.clone().multiplyScalar(-side), toShop = toRoad.clone().negate();
+  const paint = (q, hex) => { const c = new THREE.Color(hex); for (let k = 0; k < 6; k++) edge.c.push(c.r, c.g, c.b); };
+  for (let i = 0; i < N; i++) {
+    if (!open(i)) continue; const K = 3, v0 = i / N * Math.PI * 2 * R / 4, v1 = (i + 1) / N * Math.PI * 2 * R / 4;
+    for (let k = 0; k < K; k++) { const w0 = lerp(WALK_IN + 0.2, WALK_OUT, k / K), w1 = lerp(WALK_IN + 0.2, WALK_OUT, (k + 1) / K), ok = quad(top, at(i, w0, WALK_H + eps), at(i + 1, w0, WALK_H + eps), at(i, w1, WALK_H + eps), at(i + 1, w1, WALK_H + eps)) ? 0 : 1, U = [[k / K, v0], [k / K, v1], [(k + 1) / K, v0], [(k + 1) / K, v1]]; for (const q of ok ? [0, 2, 1, 1, 2, 3] : [0, 1, 2, 1, 3, 2]) top.uv.push(U[q][0] * 0.5, U[q][1]); }
+    // 路緣石：頂面一條淺灰，朝馬路的立面；靠近路口漆紅線（禁止停車）
+    const nearX = Math.abs(latOf(at(i + 0.5, 2.4, 0).normalize(), other)) < 9 && Math.min(angDist(at(i, 0, 0).normalize(), PT_A), angDist(at(i, 0, 0).normalize(), PT_B)) < 9;
+    const stone = i % 4 ? 0xc9c4b8 : 0xb5b0a4;
+    quad(edge, at(i, WALK_IN, WALK_H + 0.008), at(i + 1, WALK_IN, WALK_H + 0.008), at(i, WALK_IN + 0.2, WALK_H + 0.008), at(i + 1, WALK_IN + 0.2, WALK_H + 0.008)); paint(0, nearX ? 0xc4473a : stone);
+    quad(edge, at(i, WALK_IN - 0.015, 0), at(i + 1, WALK_IN - 0.015, 0), at(i, WALK_IN, WALK_H + 0.008), at(i + 1, WALK_IN, WALK_H + 0.008), toRoad); paint(0, nearX ? 0xa83a2f : 0x9a958a);
+    quad(edge, at(i, WALK_OUT, WALK_H + eps), at(i + 1, WALK_OUT, WALK_H + eps), at(i, WALK_OUT + 0.01, 0), at(i + 1, WALK_OUT + 0.01, 0), toShop); paint(0, 0x8f4a3c);
+    for (const [j, on] of [[i, open(i - 1)], [i + 1, open(i + 1)]]) if (!on) { quad(edge, at(j, WALK_IN, WALK_H + 0.008), at(j, WALK_OUT, WALK_H + eps), at(j, WALK_IN, 0), at(j, WALK_OUT, 0), ROADS[other].n.clone().multiplyScalar(-Math.sign(latOf(at(j, 2.4, 0).normalize(), other)))); paint(0, 0x9a958a); }
+  }
+  const mk = (P, extra, mat) => { const g = new THREE.BufferGeometry(), pos = []; for (const v of P) pos.push(v.x, v.y, v.z); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(sphereNormals(pos), 3)); for (const [n, a, k] of extra) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m; };
+  const tm = new THREE.MeshLambertMaterial({ map: BRICK, side: THREE.DoubleSide }), em = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); ROAD_MATS.brick.push(tm, em);
+  mk(top.p, [['uv', top.uv, 2]], tm); mk(edge.p, [['color', edge.c, 3]], em);
 }
 function buildGround() {
   const g = new THREE.SphereGeometry(R, 96, 64), col = [], p = g.attributes.position;
@@ -713,11 +763,11 @@ function buildGround() {
   for (let i = 0; i < p.count; i++) { const v = new V3(p.getX(i), p.getY(i), p.getZ(i)).normalize(); const d = roadDist(v); c.set(d < 12 ? 0xbdb4a4 : 0x9aa482).offsetHSL(0, 0, (rnd() - 0.5) * 0.04); col.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; scene.add(m);
-  for (const rd of ['E', 'M']) { ringStrip(rd, -WALK_W - 0.4, -ROAD_W, 0.02, BRICK, 4); ringStrip(rd, ROAD_W, WALK_W + 0.4, 0.02, BRICK, 4); }
-  ringStrip('E', -ROAD_W, ROAD_W, 0.04, ASPHALT, 6); ringStrip('M', -ROAD_W, ROAD_W, 0.05, ASPHALT, 6);
+  for (const rd of ['E', 'M']) { const bh = rd === 'E' ? 0.006 : 0.012; ringStrip(rd, -WALK_W - 0.4, -ROAD_W, bh, BRICK, 4); ringStrip(rd, ROAD_W, WALK_W + 0.4, bh, BRICK, 4); raisedWalk(rd, 1); raisedWalk(rd, -1); }
+  ringStrip('E', -ROAD_W, ROAD_W, ASPH_H, ASPHALT, 6); ringStrip('M', -ROAD_W, ROAD_W, ASPH_H + 0.007, ASPHALT, 6);
   // 斑馬線
   for (const rd of ['E', 'M']) for (const s of [-5.6, 5.6, Math.PI * R - 5.6, Math.PI * R + 5.6]) {
-    const sl = slot(rd, s, 1, 0), m2 = matFrom(sl.dir, new V3().crossVectors(sl.dir, sl.fwd).normalize(), 0.07), gb = new GB();
+    const sl = slot(rd, s, 1, 0), m2 = matFrom(sl.dir, new V3().crossVectors(sl.dir, sl.fwd).normalize(), 0.032), gb = new GB();
     for (let k = -3; k <= 3; k++) gb.box(0.9, 0.02, 0.4, 0xf4f2ea, 0, 0, k * 0.5);
     CITY.merge(gb, m2);
   }
@@ -746,6 +796,15 @@ function mBear() {
   for (const s of [-1, 1]) { gb.sph(0.17, fur, s * 0.38, 3.4, 0, 1, 1, 0.6, 8); gb.sph(0.28, fur, s * 0.55, 1.5, 0.45, 0.9, 0.7, 1.2, 10); gb.sph(0.3, fur, s * 0.75, 2.05, 0.15, 0.7, 1.2, 0.7, 10); }
   gb.box(0.9, 0.12, 0.05, 0xf0e8d0, 0, 2.3, 0.73);
   return gb;
+}
+// 小吃攤：檯面上疊著竹蒸籠和碗，蒸氣從蒸籠冒出來
+function foodCart(sl, night) {
+  const m = matFrom(sl.dir, sl.fwd, WALK_H - 0.02), { gb, gl } = mStall(night ? 0xc8402f : 0x2b7f86);
+  for (let k = 0; k < 3; k++) { gb.cyl(0.3, 0.3, 0.13, 0xc9a26b, -0.2, 1.03 + k * 0.14, 0, 14); gb.cyl(0.31, 0.31, 0.025, 0x9b6a45, -0.2, 0.98 + k * 0.14, 0, 14); }
+  gb.cyl(0.29, 0.31, 0.05, 0xdbbd85, -0.2, 1.41, 0, 14); gb.box(0.1, 0.04, 0.3, 0x9b6a45, -0.2, 1.45, 0);
+  for (let k = 0; k < 4; k++) gb.cyl(0.13, 0.08, 0.07, k % 2 ? 0xffffff : 0xdce8ee, 0.35 + (k % 2) * 0.3, 1.0 + (k > 1 ? 0.06 : 0), 0.18, 10);
+  gb.cyl(0.07, 0.07, 0.2, 0xc8402f, 0.7, 1.06, -0.2, 8); gb.cyl(0.05, 0.06, 0.24, 0x3a2a22, 0.5, 1.08, -0.25, 8);
+  CITY.merge(gb, m); CITYGL.merge(gl, m); COLLIDERS.push({ d: sl.dir, r: 0.95 });
 }
 let BOARD = null;
 function buildCity() {
@@ -830,6 +889,7 @@ function buildCity() {
   // ---- 路燈與行道樹 ----
   for (const road of ['E', 'M']) for (const side of [-1, 1]) for (let s = -Math.PI * R + 9; s < Math.PI * R - 9; s += 9) {
     if (Math.abs(s) < 8) continue;
+    LAMPS.push(slot(road, s, side, 1.55).dir);
     const sl = slot(road, s, side, 2.0), gl = new GB(), gb = mLamp(gl); CITY.merge(gb, matFrom(sl.dir, tangentize(roadPoint(road, s + 0.1).sub(roadPoint(road, s)), sl.dir).applyAxisAngle(sl.dir, side * Math.PI / 2), 0)); CITYGL.merge(gl, matFrom(sl.dir, tangentize(roadPoint(road, s + 0.1).sub(roadPoint(road, s)), sl.dir).applyAxisAngle(sl.dir, side * Math.PI / 2), 0));
     COLLIDERS.push({ d: sl.dir, r: 0.25 });
   }
@@ -838,7 +898,7 @@ function buildCity() {
   for (const [rd, s0, sd] of [['E', -19, -1], ['M', 6, -1]]) { const sl = slot(rd, s0, sd, 2.2), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.box(0.42, 0.95, 0.38, 0x2e7d4f, -0.25, 0.48, 0); gb.box(0.42, 0.95, 0.38, 0xc8402f, 0.25, 0.48, 0); gb.box(0.95, 0.06, 0.45, 0x2b2622, 0, 0.98, 0); CITY.merge(gb, m); COLLIDERS.push({ d: sl.dir, r: 0.4 }); }
   for (const [rd, s0, sd] of [['M', 44, 1], ['E', -40, 1], ['E', 58, -1]]) { const sl = slot(rd, s0, sd, 2.05), m = matFrom(sl.dir, sl.fwd, 0), gb = new GB(); gb.cyl(0.04, 0.04, 2.3, 0x666666, 0, 1.15, 0, 6); gb.box(0.55, 0.42, 0.04, 0x1f4f9a, 0, 2.2, 0.02); CITY.merge(gb, m); addSignQuad(m, 0, 2.2, 0.05, 0.5, 0.16, 0, signCell('公車站', '#1f4f9a', '#ffffff', false)); COLLIDERS.push({ d: sl.dir, r: 0.2 }); }
   // 冒煙的小吃攤：市場和居酒屋門口
-  for (const [rd, s0, sd, night] of [['E', 26.5, -1, false], ['E', 30, -1, false], ['E', 45, -1, true]]) STEAM.push({ dir: slot(rd, s0, sd, 3.0).dir, night, pts: null });
+  for (const [rd, s0, sd, night] of [['E', 26.5, -1, false], ['E', 30, -1, false], ['E', 43.3, -1, true]]) { const sl = slot(rd, s0, sd, 3.0); STEAM.push({ dir: sl.dir, night, pts: null }); foodCart(sl, night); }
   // ---- 合併 ----
   const cm = CITY.mesh(true); scene.add(cm); const gm = new THREE.Mesh(CITYGL.geometry(), GLOW); scene.add(gm);
   if (NEONGB.L.length) scene.add(new THREE.Mesh(NEONGB.geometry(), NEON_MAT));
@@ -876,7 +936,7 @@ function buildCars() {
   const kinds = ['taxi', 'car', 'bus', 'car', 'taxi', 'car', 'car', 'taxi'];
   kinds.forEach((k, i) => {
     const road = i % 2 ? 'M' : 'E', dirn = i % 4 < 2 ? 1 : -1, len = k === 'bus' ? 5.2 : 2.8;
-    const g = mCar(k); scene.add(g);
+    const g = mCar(k); scene.add(g); carLights(g, len, k === 'bus' ? 0.6 : 0.45);
     // 出生點：不在路口裡，也不和同車道的車重疊
     let s = 0;
     for (let t = 0; t < 60; t++) {
@@ -989,7 +1049,7 @@ function updateCityFx(dt) {
     const a = st.pts.geometry.attributes.position;
     for (let k = 0; k < st.age.length; k++) {
       st.age[k] = (st.age[k] + dt) % 2.4; const u = st.age[k] / 2.4, sw = Math.sin(k * 7.1 + t) * 0.18 * u;
-      const p = st.dir.clone().multiplyScalar(R + 1.1 + u * 1.8).addScaledVector(st.t1, sw + (k % 3 - 1) * 0.12).addScaledVector(st.t2, Math.cos(k * 3.3 + t) * 0.12 * u);
+      const p = st.dir.clone().multiplyScalar(R + 1.5 + u * 1.7).addScaledVector(st.t1, sw + (k % 3 - 1) * 0.12).addScaledVector(st.t2, Math.cos(k * 3.3 + t) * 0.12 * u);
       a.setXYZ(k, p.x, p.y, p.z);
     }
     a.needsUpdate = true; st.pts.material.opacity = 0.5;
@@ -1251,6 +1311,21 @@ class Character {
     }
     if (this.wave > 0) { this.wave -= dt; aR.rotation.x = -0.2; aR.rotation.z = 2.5 + Math.sin(this.t * 14) * 0.35; }
     b.position.y += bob + (this.jumpY || 0);
+    this.gesture(dt, sp, aL, aR);
+  }
+  // 疊在基本動作上面的姿勢：說話比手勢、抱東西、伸手遞、撐傘、被撞到踉蹌
+  gesture(dt, sp, aL, aR) {
+    const b = this.body, t = this.torso, c = this.carry, tk = k => { if (!(this[k] > 0)) return 0; this[k] -= dt; return Math.max(0, this[k]); };
+    if (this.talking && !c && sp <= 0.05 && this.mode !== 'bike' && this.L.pose !== 'pray') { aR.rotation.x = -0.6 + Math.sin(this.t * 4.3) * 0.3; aR.rotation.z = 0.12 + Math.sin(this.t * 2.9) * 0.16; if (Math.sin(this.t * 0.9) > 0.3) aL.rotation.x = -0.45 + Math.sin(this.t * 3.7) * 0.2; }
+    if (this.umb) { aR.rotation.x = -1.55; aR.rotation.z = -0.1; }
+    if (c && c.hand) { aR.rotation.x = -0.75 + Math.sin(this.phase) * 0.08 * Math.min(1, sp * 4); aR.rotation.z = 0.05; }
+    else if (c) { const sw = Math.sin(this.phase * 2) * 0.05 * Math.min(1, sp * 2); aL.rotation.x = aR.rotation.x = -1.22 + sw; aL.rotation.z = -0.1; aR.rotation.z = -0.5; t.rotation.x = -0.03 - 0.13 * c.heavy; t.rotation.y *= 0.35; }
+    const rc = tk('reach'); if (rc) { const u = Math.sin(Math.min(1, rc / 0.7) * Math.PI); aL.rotation.x = Math.min(aL.rotation.x, -1.35 * u); aR.rotation.x = Math.min(aR.rotation.x, -1.35 * u); }
+    if (!sp) this.head.rotation.x = 0;
+    const sg = tk('stag'); b.rotation.x = sg ? -0.32 * Math.sin(Math.min(1, sg / 0.6) * Math.PI) : 0; b.rotation.z = sg ? 0.16 * Math.sin(sg * 16) * Math.min(1, sg / 0.4) : 0;
+    if (sg) { aL.rotation.z = -0.9 * Math.min(1, sg / 0.4); aR.rotation.z = 0.9 * Math.min(1, sg / 0.4); }
+    // 視線：旁邊有人經過時轉頭看
+    if (this.lookYaw != null) { this.gaze = lerp(this.gaze || 0, this.lookYaw, 1 - Math.exp(-dt * 5)); this.head.rotation.y = this.gaze; } else if (this.gaze) this.gaze = null;
   }
 }
 // 頭像（對話框用）
@@ -1747,7 +1822,7 @@ function movePlayer(dt) {
   const inp = (GAME.busy || GAME.mode !== 'ground') ? { x: 0, y: 0, run: false } : moveInput();
   const up = PL.dir, rt = new V3().crossVectors(PL.camF, up);
   const md = PL.camF.clone().multiplyScalar(inp.y).addScaledVector(rt, inp.x), mag = Math.min(1, md.length());
-  const target = mag > 0.05 ? (inp.run ? 8.5 : 5) * mag : 0;
+  const target = mag > 0.05 ? (inp.run && canRun() ? 8.5 : 5) * mag * loadK() : 0;
   PL.speed = lerp(PL.speed, target, 1 - Math.exp(-dt * 9));
   if (mag > 0.05) { md.normalize(); PL.fwd.lerp(md, 1 - Math.exp(-dt * 12)); tangentize(PL.fwd, up); }
   if (PL.speed > 0.05) {
@@ -1771,13 +1846,24 @@ function placeChar(ch, dir, fwd, h = 0) { const right = new V3().crossVectors(di
 /* ---------- 相機 ---------- */
 const CAM = { look: new V3(), mapPos: new V3(0, 0, 1), mapUp: new V3(0, 1, 0), mapDist: R * 3.4, blend: 0 };
 const _cg = { pos: new V3(), look: new V3(), up: new V3() }, _cm = { pos: new V3(), look: new V3(), up: new V3() };
+const _cs = new V3(), _cs2 = new V3();
+// 鏡頭和阿德之間如果卡著一塊直立招牌，就把鏡頭壓低從招牌下面看過去
+function clearPitch(d, p0) {
+  _cs.crossVectors(PL.camF, PL.dir); const L = [];
+  for (const s of HANGS) { _cs2.copy(s).sub(PL.dir).multiplyScalar(R); const t = -_cs2.dot(PL.camF), l = Math.abs(_cs2.dot(_cs)); if (l < 0.85 && t > -0.2 && t < d + 1) L.push(t); }
+  if (!L.length) return p0;
+  for (let p = p0; p > 0.1; p -= 0.05) { const w = Math.cos(p) * d, h = 1.1 + Math.sin(p) * d; if (!L.some(t => { if (t > w + 0.7) return false; const y = 1.3 + (h - 1.3) * Math.min(1, t / w); return y > 2.45 && y < 6.2; })) return p; }
+  return 0.1;
+}
 function groundCam(out) {
-  const up = PL.dir, base = up.clone().multiplyScalar(R); let d = PL.camDist, p = PL.camPitch;
+  const up = PL.dir, base = up.clone().multiplyScalar(R); let d = PL.camDist, p = PL.camPitch; PL.duck = lerp(PL.duck || 0, p - clearPitch(d, p), 0.07); p -= PL.duck;
   for (let it = 0; it < 8; it++) {
     out.pos.copy(base).addScaledVector(up, 1.1 + Math.sin(p) * d).addScaledVector(PL.camF, -Math.cos(p) * d);
     const h = out.pos.length() - R; if (camOpen(out.pos.clone().normalize(), h)) break; d *= 0.8;
   }
   out.look.copy(base).addScaledVector(up, 1.3).addScaledVector(PL.camF, 1.2); out.up.copy(up);
+  // 雙手抱著東西時鏡頭往右讓一點，看得到手上的東西
+  PL.side = lerp(PL.side || 0, typeof CARRY !== 'undefined' && CARRY && !CARRY.hand && d > 3 ? 1 : 0, 0.05); if (PL.side > 0.01) { _cs.crossVectors(PL.camF, up); const q = _cs2.copy(out.pos).addScaledVector(_cs, 1.1 * PL.side); if (roadDist(q.clone().normalize()) < 2.7) out.pos.copy(q); out.look.addScaledVector(_cs, 0.25 * PL.side); }
 }
 function updateCamera(dt) {
   if (GAME.mode === 'interior') return interiorCamera(dt);
@@ -2351,7 +2437,8 @@ const CREDITS_HTML = `<div class="guide">
   <h4>音樂與音效</h4>
   <ul><li>背景音樂〈Calculated Ascent〉（盤中）、〈Ready for the First Move〉（其他時段）：作者提供的原創音樂。</li><li>結局配樂與音效：瀏覽器即時合成，沒有使用外部音檔。</li></ul>
   <h4>第三方元件</h4>
-  <ul><li>3D 引擎 <b>three.js r128</b>：MIT License，© 2010–2021 three.js authors。</li>
+  <ul><li>街上 14 種道具的外形、摩擦與彈性係數：<b>NVIDIA SimReady Assets</b>（huggingface.co/datasets/nvidia/simready-assets），© NVIDIA，CC BY 4.0。已修改：減面、貼圖改成單色面、調整大小，部分重量改用較合理的估計值。</li>
+  <li>3D 引擎 <b>three.js r128</b>：MIT License，© 2010–2021 three.js authors。</li>
   <li>字型 <b>Huninn（jf open 粉圓）</b>、<b>Noto Serif TC</b>、<b>VT323</b>：SIL Open Font License 1.1，由 Google Fonts 提供。App 圖示也是用 Noto Serif TC 繪製。</li></ul>
   <h4>資料與內容</h4>
   <ul><li>公司、人物、對話都是虛構的；天氣每天由遊戲隨機產生。</li><li>市場事件改編自公開的歷史，經過重新排列，時間、順序和漲跌幅都不等於真實歷史。</li><li>遊戲不會收集任何個人資料，存檔只存在這台裝置的瀏覽器裡。</li></ul>
@@ -2372,7 +2459,7 @@ const GOALS = [
   { id: 'trade', daily: true, text: () => isClosed(S.day) ? '今天颱風休市，好好休息' : PHASE() === 'pre' ? '9 點開盤後，到城中證券找營業員小美下單' : '到城中證券找營業員小美下單（或按 K）', done: () => S.tradeDay === S.day || isClosed(S.day), at: 'broker', when: () => PHASE() === 'pre' || PHASE() === 'open' },
   { id: 'notes', text: () => '按 N 打開消息本，看看誰的消息比較準', done: () => S.notesSeen, when: () => S.day >= 2 || PHASE() === 'post' },
   { id: 'night', daily: true, text: () => PHASE() === 'night' ? '去月見居酒屋打探消息' : '晚上 6 點後，去月見居酒屋打探消息', done: () => S.izDay === S.day, at: 'izakaya', when: () => PHASE() === 'post' || PHASE() === 'night' },
-  { id: 'margin', text: () => '在看盤畫面試試「融資」或「融券」', done: () => S.usedMargin, at: 'broker', when: () => S.day >= 3 },
+  { id: 'margin', side: 1, text: () => '在看盤畫面試試「融資」或「融券」', done: () => S.usedMargin, at: 'broker', when: () => S.day >= 3 },
   { id: 'sleep', daily: true, text: () => '23:00 前回阿德的雅房休息（或等時間到）', done: () => false, at: 'home', when: () => PHASE() === 'night' && TIME.min > 21 * 60 },
   { id: 'rank', text: () => { const nx = RANKS[S.rank + 1]; return nx ? `目標：升級成「${nx.name}」（總資產 ${wan(nx.min)}）` : '你已經是證券大亨了！'; }, done: () => false },
 ];
@@ -2380,15 +2467,17 @@ let GUIDE = null, goalT = 0;
 function goalKey(g) { return g.daily ? `${g.id}@${S.season}-${S.day}` : g.id; }
 function updateGoals(dt) {
   goalT -= dt; if (goalT > 0) return; goalT = 0.4; tutTick();
-  const list = [];
+  // 主線：今天的步驟（最多 3 項）＋升級目標；支線最多一項，排在最後面
+  const list = [], side = []; let top = null;
   for (const g of GOALS) {
     if (g.when && !g.when()) continue;
     const k = goalKey(g);
     if (g.done()) { if (!S.goalSeen[k] && GAME.started) { S.goalSeen[k] = 1; if (g.id !== 'rank') { toast(`完成：${g.text().replace(/（.*?）/g, '')}`); sfx('done'); } } continue; }
-    list.push(g); if (list.length >= 4) break;
+    if (g.id === 'rank') top = g; else if (g.side) side.push(g); else if (list.length < 3) list.push(g);
   }
+  const steps = list.slice(); if (side[0] && !(S.tut != null && S.tut < TUT.length)) list.push(side[0]);
   if (GUIDE && !list.some(g => g.at === GUIDE)) GUIDE = null;
-  const html = goalsHead(list) + (goalsFolded() ? goalsPeek(list) : list.map(g => { const pl = g.at && PLACE_BY[g.at]; const d = pl ? Math.round(angDist(PL.dir, pl.front) * 10) : 0; return `<button data-g="${g.at || ''}"><span class="dot"></span><span>${g.text()}${pl && d > 25 ? `<span class="go">${GUIDE === g.at ? '帶路中' : '帶路'} ${d} 公尺</span>` : ''}</span></button>`; }).join(''));
+  const html = goalsHead(steps) + (goalsFolded() ? goalsPeek(list) : (top ? `<div class="gMain">${top.text()}</div>` : '') + list.map(g => { const pl = g.at && PLACE_BY[g.at]; const d = pl ? Math.round(angDist(PL.dir, pl.front) * 10) : 0; return `<button data-g="${g.at || ''}"${g.side ? ' class="side"' : ''}><span class="dot"></span><span>${g.side ? '順便：' : ''}${g.text()}${pl && d > 25 ? `<span class="go">${GUIDE === g.at ? '帶路中' : '帶路'} ${d} 公尺</span>` : ''}</span></button>`; }).join(''));
   const el = $('goals'); if (el._h !== html) { el._h = html; el.innerHTML = html; el.querySelectorAll('[data-gh]').forEach(b => b.onclick = () => { toggleGoals(); el._h = ''; goalT = 0; }); el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const a = b.dataset.g; if (!a) return; GUIDE = GUIDE === a ? null : a; if (GUIDE) toast(`已標出目的地：${PLACE_BY[a].name}`); goalT = 0; }); }
 }
 
@@ -2707,7 +2796,7 @@ function updateNPCs(dt) {
     n.fwd.lerp(tgt, 1 - Math.exp(-dt * 6)); tangentize(n.fwd, n.dir);
     if (n.walk) {
       const w = n.walk;
-      if (!n.facing && d > 2.6 && !GAME.busy) {
+      if (!n.facing && d > (n.shyT > 0 ? 0.9 : 1.7) && !GAME.busy && !(n.ch.stag > 0)) {
         n.wd = n.wd || 1;
         const ns = n.s + n.wd * w.v * (GAME.pedK || 1) * dt;
         // 下一步會撞到行駛中的車：原地等車先過（停下來讓人的車，行人就先走；車身本體仍不可穿過）
@@ -2720,7 +2809,8 @@ function updateNPCs(dt) {
         }
       } else n.ch.speed = 0;
     }
-    placeChar(n.ch, n.dir, n.fwd, 0); n.ch.update(dt, GAME.t);
+    if (n.walk || n.gh == null) n.gh = groundH(n.dir); npcReact(n, d, dt);
+    placeChar(n.ch, n.dir, n.fwd, n.gh); n.ch.update(dt, GAME.t);
     const near = d < 11; if (n.lod !== near) { n.lod = near; n.ch.root.traverse(o => { if (o.material === OUTLINE_THIN) o.visible = near; }); }
   }
 }
@@ -3992,14 +4082,18 @@ function chalHTML() {
   for (const id of C.ids) { const def = CHALS[id], p = Math.min(def.n, def.p(C.c)); h += `<div class="rumor" style="grid-template-columns:1fr auto"><span><b>${def.t}</b>${def.n > 1 ? `<br><small style="color:var(--ink-soft)">進度 ${p.toLocaleString('zh-TW')}/${def.n.toLocaleString('zh-TW')}</small>` : def.end ? '<br><small style="color:var(--ink-soft)">月底結算</small>' : ''}</span>${C.done[id] ? '<span class="st ok">完成</span>' : '<span class="st wait">進行中</span>'}</div>`; }
   h += `<h4 style="margin:16px 0 6px">對手：同期的阿昌</h4><div class="sum"><span>阿昌總資產 <b>${wan(V.net)}</b></span><span>他這個月 <b class="${cls(his)}">${pct(his)}</b></span><span>你這個月 <b class="${cls(mine)}">${pct(mine)}</b></span><span>戰績 <b>${V.w} 勝 ${V.l} 敗</b></span></div>
     <p class="note">每個月底比當月績效，贏了可以拿城中證券的新人獎金 5 萬。阿昌白天站在證券行對面的騎樓下，可以去找他聊聊。</p>`;
-  h += `<h4 style="margin:16px 0 6px">街頭委託</h4><p style="font-size:14px;margin:4px 0">${!e ? '今天沒有人需要幫忙。' : est === 0 ? `今天${NPC_BY[e.from].name}好像有事想拜託你（頭上有「！」）。` : est === 1 ? `進行中：把${e.item}送給${NPC_BY[e.to].name}（${nearPlace(NPC_BY[e.to]).name}附近）。` : est === 2 ? '今天的委託已經完成。' : '今天的委託你沒有接。'}　累積完成 <b>${S.errN || 0}</b> 件。</p>
-    <p class="note">幫忙跑腿可以大幅增加交情，對方還會回送一則很可靠的消息。</p>`;
+  h += `<h4 style="margin:16px 0 6px">街頭委託</h4><p style="font-size:14px;margin:4px 0">${!e ? '今天沒有人需要幫忙。' : est === 0 ? `今天${NPC_BY[e.from].name}好像有事想拜託你（頭上有「！」）。` : est === 1 ? `進行中：把${e.item}親手交給${NPC_BY[e.to].name}（${nearPlace(NPC_BY[e.to]).name}附近）。` : est === 2 ? '今天的委託已經完成。' : '今天的委託你沒有接。'}　累積完成 <b>${S.errN || 0}</b> 件。</p>
+    <p class="note">想幫再幫，不接也沒關係。東西完好送到，對方會回送一則很可靠的消息；碰傷、淋濕或冷掉就只有走路工。</p>`;
   h += `<h4 style="margin:16px 0 6px">身分特權</h4><p style="font-size:14px;margin:4px 0">${RANKS.slice(1, 4).map((r, i) => `<b>${r.name}</b>：${PERKS[i + 1]}`).join('<br>')}</p><p class="note">目前手續費 ${+(FEE * 100).toFixed(4)}%。</p>`;
   return h;
 }
 
 /* ---------- 街頭委託：幫忙跑腿，換交情和一則可靠的消息 ---------- */
-const ERR_ITEMS = [['便當', '幫我把這個便當拿給{to}好嗎？他忙到沒時間吃飯。'], ['會錢', '這包會錢幫我交給{to}，我走不開。'], ['報紙', '{to}託我留的報紙，可以幫我拿過去嗎？'], ['藥包', '{to}的藥忘在我這裡，可以幫我送去嗎？'], ['名片', '這張名片幫我轉交給{to}，就說是我介紹的。'], ['水果', '親戚送的水果太多了，幫我分一袋給{to}。']];
+// [物品名稱, 請託的話, 貨物種類（見 8k_carry 的 CARGO）]
+const ERR_ITEMS = [
+  ['便當', '幫我把這個便當拿給{to}好嗎？他忙到沒時間吃飯，趁熱送喔。', 'bento'], ['報紙', '{to}託我留的報紙，一整捆，可以幫我搬過去嗎？別淋到雨就好。', 'news'],
+  ['水果', '親戚送的柳丁太多了，這箱幫我搬去給{to}。有點重，慢慢走。', 'oranges'], ['高粱酒', '這瓶高粱是要請{to}的，玻璃瓶很脆，不要用跑的喔。', 'kaoliang'],
+];
 const ERR_FROM = ['oldhand', 'aunt1', 'aunt2', 'kiosk', 'reporter', 'banker', 'engineer', 'shipping', 'builder', 'vendor', 'taxi', 'shoe', 'chess'];
 const ERR_TO = ['oldhand', 'kiosk', 'reporter', 'banker', 'engineer', 'shipping', 'builder', 'taxi', 'shoe', 'monk', 'landlady', 'phone', 'chess'];
 let ERR_CACHE = { key: '', e: null };
@@ -4007,9 +4101,9 @@ const errKey = () => `${S.season}-${S.day}`;
 function errandToday() {
   const key = S.seed + ':' + errKey(); if (ERR_CACHE.key === key) return ERR_CACHE.e;
   let e = null; const r = mulberry32((S.seed * 53 + S.day * 7919) >>> 0);
-  if (S.day >= 2 && S.day < DAYS && !(S.tut != null && S.tut < TUT.length) && r() < 0.55) {
+  if (S.day >= 2 && S.day < DAYS && !(S.tut != null && S.tut < TUT.length) && r() < 0.3) {
     const from = pickR(r, ERR_FROM), tos = ERR_TO.filter(id => id !== from && angDist(NPC_BY[id].dir, NPC_BY[from].dir) > 8), it = pickR(r, ERR_ITEMS);
-    if (tos.length) e = { from, to: pickR(r, tos), item: it[0], ask: it[1] };
+    if (tos.length) e = { from, to: pickR(r, tos), item: it[0], ask: it[1], cargo: it[2] };
   }
   ERR_CACHE = { key, e }; return e;
 }
@@ -4026,23 +4120,11 @@ async function moreHook(n) {
     await say(n, '阿德，你來得正好！' + e.ask.replace('{to}', to.name));
     const c = await choose(['好，我幫你送', '現在不方便']);
     S.err = { key: errKey(), st: c === 0 ? 1 : -1 };
-    if (c === 0) { await say(n, `太感謝了！${to.name}在${nearPlace(to).name}附近，今天之內送到就好。`); toast(`接下委託：把${e.item}送給${to.name}（頭上有「★」）`); sfx('tick'); }
+    if (c === 0) { await receiveCargo(n); await say(n, `太感謝了！${to.name}在${nearPlace(to).name}附近，今天之內送到就好。`); toast(`接下委託：把${e.item}親手交給${to.name}（頭上有「★」）`); }
     else await say(n, '沒關係，我再找別人。');
     return false;
   }
-  if (st === 1 && n.id === e.to) {
-    const from = NPC_BY[e.from]; S.err.st = 2; S.errN = (S.errN || 0) + 1; if (S.errN >= 5) achieve('errand');
-    await say(n, `啊，是${from.name}託你拿來的${e.item}？謝謝你特地跑這一趟！`);
-    bondUp(from, 2); if (n.rel) bondUp(n, 1); sfx('done');
-    const d2 = S.day + 1, nx = d2 <= DAYS && !isClosed(d2) ? SEASON.ret[d2] : null; let i = -1;
-    if (nx) nx.forEach((x, k) => { if (listed(k, d2) && Math.abs(x) > 0.02 && (i < 0 || Math.abs(x) > Math.abs(nx[i]))) i = k; });
-    if (i >= 0) {
-      const s = STOCKS[i], dir = nx[i] > 0 ? 1 : -1, text = `${s.name}明天會${dir > 0 ? '漲' : '跌，可以放空'}，這個消息很可靠。`;
-      S.rumors.push({ kind: 'tip', stock: s.id, dir, text: `${from.name}的謝禮：${text}`, resolve: d2, day: S.day, npc: 'errand', npcName: '委託的謝禮' }); dexSeen(s.id); $('noteBadge').classList.remove('hide');
-      await say(n, `對了，${from.name}要我轉告你：「${text}」`); toast('委託完成！謝禮記進消息本了');
-    } else { S.cash += 5000; await say(n, `${from.name}還託我拿 5,000 元的走路工給你，收下吧。`); toast('委託完成！拿到走路工 5,000 元'); }
-    return false;
-  }
+  if (st === 1 && n.id === e.to) { await deliverCargo(n, e); return true; }
   return false;
 }
 
@@ -4052,6 +4134,8 @@ function moreOnOrder(id, mode, buy, win) {
   if (buy) { st.buy = (st.buy || 0) + 1; if (mode === 'mar') st.mar = (st.mar || 0) + 1; if (mode === 'sht') st.sht = (st.sht || 0) + 1; const rec = S[mode === 'cash' ? 'hold' : mode][id]; if (rec && rec.since == null) rec.since = S.day; }
   else if (win === true) { st.win = (st.win || 0) + 1; c.wins = (c.wins || 0) + 1; if (mode === 'sht') { st.shortWin = (st.shortWin || 0) + 1; c.shortWin = 1; } }
   else if (win === false) st.lose = (st.lose || 0) + 1;
+  // 在櫃檯下單：小美接過單子、蓋章
+  if (GAME.mode === 'interior' && IN.id === 'broker') { const p = IN.people.find(x => x.npc === 'broker'); if (p) p.ch.reach = 0.7; PL.ch.reach = 0.7; sfx('stamp'); }
   chalCheck();
 }
 function moreDayEnd() {
@@ -4075,9 +4159,9 @@ function moreSeasonEnd() {
   return msgs;
 }
 GOALS.splice(1, 0,
-  { id: 'errand', daily: true, text: () => { const e = errandToday(); return e ? `委託：把${e.item}送給${NPC_BY[e.to].name}（頭上有「★」）` : ''; }, done: () => errandState() === 2, when: () => errandState() === 1 || errandState() === 2, get at() { const e = errandToday(); return e && errandState() === 1 ? nearPlace(NPC_BY[e.to]).id : undefined; } },
-  { id: 'bear', text: () => '空頭練習：用融券放空一檔股票，或到寶島銀行買黃金、存定存', done: () => { if (!bearGoalDone()) return false; S.bearDone = 1; S.cash += 1e4; setTimeout(() => toast('小美幫你申請了避險練習獎勵 1 萬元'), 900); return true; }, when: () => !!S.bearTut && !S.bearDone },
-  { id: 'chal', daily: true, text: chalGoalText, done: () => { chalCheck(); return false; }, when: () => GAME.started && !!chalGoalText() });
+  { id: 'errand', side: 1, daily: true, text: () => { const e = errandToday(); return e ? `委託：把${e.item}拿給${NPC_BY[e.to].name}（★）` : ''; }, done: () => errandState() === 2, when: () => errandState() === 1 || errandState() === 2, get at() { const e = errandToday(); return e && errandState() === 1 ? nearPlace(NPC_BY[e.to]).id : undefined; } },
+  { id: 'bear', side: 1, text: () => '空頭練習：用融券放空一檔股票，或到寶島銀行買黃金、存定存', done: () => { if (!bearGoalDone()) return false; S.bearDone = 1; S.cash += 1e4; setTimeout(() => toast('小美幫你申請了避險練習獎勵 1 萬元'), 900); return true; }, when: () => !!S.bearTut && !S.bearDone },
+  { id: 'chal', side: 1, daily: true, text: chalGoalText, done: () => { chalCheck(); return false; }, when: () => GAME.started && !!chalGoalText() });
 
 /* ---------- 結局：投資風格稱號、歷次最佳紀錄 ---------- */
 function styleOf() {
@@ -4109,6 +4193,464 @@ function endingExtraHTML(kind, nw) {
   return `<div class="sum" style="margin:8px 0"><span>投資風格 <b>${name}</b></span><span>對阿昌 <b>${V.w} 勝 ${V.l} 敗</b></span><span>完成挑戰 <b>${S.chalN || 0}</b> 個</span><span>街頭委託 <b>${S.errN || 0}</b> 件</span></div>
       <p style="margin:6px 0;font-size:14px">${desc}</p>
       <p style="margin:6px 0;font-size:14px">${total} 個月・${DIFFS[diff].name}難度的最佳紀錄：<b>${best ? wan(best.net) : wan(nw)}</b>${isNew ? '　<b class="up">這次是新紀錄！</b>' : ''}</p>`;
+}
+/* =========================================================
+   simready_pack：由 NVIDIA SimReady Assets 烘出來的低面數道具（自動產生，請勿手改）
+   來源 https://huggingface.co/datasets/nvidia/simready-assets  版本 c87614185f
+   授權 CC BY 4.0，© NVIDIA。已修改：減面、貼圖改成每面一色、放大比例、重訂部分質量
+   p＝頂點 int16、i＝索引 uint16、c＝每面 RGB；kg／mu／e＝官方質量、動摩擦、恢復係數
+   ========================================================= */
+const SR_PACK = {
+  box: {"src":"box_cardboard_a01","name":"紙箱","kg":1.0,"mu":0.7,"e":0.4,"size":[0.6993,0.5093,0.5211],"half":0.34966,"p":"AYCI8GekRYCI8CpcVoCKEzWkc4DOpWilc4DOpbJacoCcE09c7YE5XbqlHYI5XaxaUIIfpJuiaoKyo+lcfIJpWnJefIKnWtGhn4KI8E5fD4OI8PegYoOKE++gw4SrE0Bfi3tGFExfNHzsE8agWXwN8J+gN30NWsNedH3Hom2lc32yo+lcc32hXHmjhH1+pdGhhH2I8GFfgn2nWtGhbn/HEw+keH/LpbJahH9X8CekuX9+W4Ba6X+pExFc/3+I8DRc","i":"BgAHAB0ABgACAAUACwAWABkACQAIABQABAABAAAACgAFAA8ACgAPABAAGQAWABEAHQAeABoAGQARAA4AFwAcAB8AFwAbABUAEwAQAB4AHQAHAAoAFAAXABUAAAAIAAMAAQAFAAIAEgAXAAgADAAEAAkADAAJABUAHAAaAB4AHwAVABsADgAGAAsABQAKAAcADwAMABgAEQASAA0AHgAdABMADQAAAAIAAQAMAAUAHAASABoAGAAfAB4AHgAQABgABgAdABYABgAFAAcABgAWAAsACQAUABUABAAAAAMACAAXABQAAwAJAAQACgATAB0ACgAQABMACQADAAgAHQAaABYAGQAOAAsAFwAfABsAAQACAAAAEgAIAA0ADQAIAAAAAQAEAAwADAAVABgAHAAeAB8AHAAXABIAGAAVAB8AAgAGAA4ADwAYABAAEQANAA4AEQAWABoADQACAA4ADAAPAAUAEgARABoA","c":"mIFkmoJkoItvmYNnmYJlm4ZsloBjk35lmIFkmoNlmYNlnYlumYVqmoVrjXpinYhsppB5mYNnl4Jol4Flp5F6moVrkn1kkX1koIpzpI54l4Nqp5F6oo12qJF6oYt0oox1mYNmmYNmnolumIJnmoNnnYhtn4pvm4dsl4Bkn4pwmoNlmoNlmYJmppB5mYNnoYtxm4ZqloBlpo95n4pwmYVqn4luoIt0ppB5n4pvp5F6pI94p5F6"},
+  can: {"src":"food_beverage_can_b01","name":"汽水空罐","kg":0.03,"mu":0.47,"e":0.1,"size":[0.0671,0.0915,0.0671],"half":0.045731,"p":"c9SehNk760GehFne1RaehFxGj7mehBTpiwuehNi2VzVFeZTKIkqZeTb0hko/dbrnZTc/dYXI9v+ZeQ5LsvM/dWNNOQw/dWNNDL2ZeQ0iyrWZeTX0h7I/dbHzJbBuewXm+7Ona8HIpKana+/iJbBue+QZCqKna/X/BuZue8ZPn8Rue0w7wsina/FL41Nue/X/20Nue0kxz1wfa6oOx09uewXmDyZuey61Kjena/mz/Byna6KmMBg/dWS19v9uewesos5uexC89v+nawmi8OKna6OmiMA/deDRo6ana/scG7o/dY0j3t2Zed9C4dE/dWI/5Blue8ZP8OKna0hZZTc/dWQ3hko/dS8Y20Nue6DOSVmna+/ixksnbODIKxeZeYm4u+c/dWW1DzWZeQ419v+Zedu03t2ZeQy93lABgD8aI7sBgPUxV9kBgMFLUtVRkKZTHTwBgBw8b0LckG5CQBoBgA2vRfFRkDCjqA5RkDCjrOUBgA2vUtVRkEWsI7sBgPXN+bNRkMDI8asBgKfyoaZRkO7i8asBgEQNoaZRkPwcB6JRkPX/+LNRkCs39v8BgAZVRPFRkLpcQBoBgN1Q/RxRkElZHTwBgM7D+1MBgKfyuFPckEfVLDdRkPezKjena/BLplNRkJkq+V3ckPX/tcgfa+iz+rOnayk39v8fa/dd/Byna0dZ8Uunayk3i/8Se+MFbwECfsUF9Po8fuUCrwUSe0YCGgQ8flz7jAISe0z6l/sSe9b75/oSe+0CNvTqfN7goDd7egL/5ereemLJ7NOye+fNlewWfM3VAM5bfNHutMoBfD0akdSWfAQNdyfOfBr9ZwHIf8LqZACjfFj4sh5kfBoFCCq3fF0HTv1yfffq3+z/f37zRhGafZD9rxiAfC//kuqafVT66hjOfIYeLCK3fGgZwAZ2fE4Jjwt2fEP+yhVsfOYTdg+FfPMQMPVXfV8Qt/ftfPoEIQqaffcNV+uHfaQF","i":"AAABAAIAAwABAAAAAwAEAAEABQAGAAcABQAHAAgACQAKAAsADAANAA4ADwAQABEAEgAPABEAEgARABMAEgAOAA8AFAAVABYAFwAYABkABwAXABoAGwAcAB0AHgAbAB8AHwAbAB0AIAAfACEAIAAhACIADwAgABAAIwAgAA8AFQASACQAJQASABUAJgAMACUAJgAlACcAJwAlABUAKAAKABQAKAAUACkAKgALACgACQALACoAKgAoABgAKwAYABcABwArABcABwAGACsALAAaAC0ALAAtAC4ACAAHABoACAAaACwAGwAIACwAGwAsAC4AGwAuABwALwAIAB4ALwAFAAgAHgAIABsAMAAfACAADgAjAA8ADQAjAA4AJQAOABIAJQAMAA4AJwAVABQAJgAnAAoACgAnABQACQAmAAoACwAKACgAMQAJACoAKwAqABgAKwAxACoABgAxACsAMgAvAB4AMgAeADAAMAAeAB8AMwAyADAAIwAwACAAMwAwACMAAgABADQAAwAAADUANQA2ADcAOAA0ADkAAgA0ADgAOgA7ADwAOgA9ADsAOgAEAD0APQA+ADsAPQA/AEAAAwA/AD0AAwBBAD8APwBBAEIAQwBEAEUAQQBDAEUAQwA1AEYAQwBGAEQANgBHAEgARwBJAEoAAgBJAEcAAgA4AEkASQA4ADkAAQBLAEwATABLAE0AAQA6AEsASwA6AE4AAwBDAEEAAwA1AEMAAAA2ADUAAAACAEcAAABHADYAAQBMADQAAQAEADoABAADAD0ARwBKAEgASQA5AEoATwBKADkAOQA0AFAANABMAFEAFwAZAC0ALQAZAFEATQBLAE4AHAAuAE4AHQAcAE4AHQBOADwATgA6ADwAHwAdACEAIAAiAFIAEAAgAFIAQgBBAEUAPwBCAEAAEABAAEIAEABSAEAANQA3AEYAFgBGADcANgBIADcAKQA3AEgAGQBQAFEANABRAFAATABNAFEALQBRAE0AIQAdADwAIQA8ADsAIgAhADsAIgA7AD4APQBAAD4AUgA+AEAAUgAiAD4AEQBCAEUAEQAQAEIAEwBFAEQAEwARAEUAEgATACQAJABEAEYAJAATAEQAFQAkAFMAUwAkAEYAFgAVAFMAFgBTAEYAFAAWACkAKQAWADcAKAApAFQAVAApAEgAVABIAEoAKABUAFUAVQBUAEoAGAAoAFUAGABVAE8ATwBVAEoAGABPAFYAVgBPADkAVgA5AFAAGQAYAFYAGQBWAFAAGgAXAC0ALgAtAE0ALgBNAE4AVwBYAFkAWgBYAFcAWgBbAFgAXABbAFoAXQBbAFwAXQBZAFsAXgBZAF0AVwBZAF4AIwANADMAXwAGAAUABQAvAF8AYAAGAF8AYQAzAA0ADQBhAGIALwBhAF8ADQBiAGEAMQAGAGAAXwBhAGMAYwBkAF8AYwBhAA0AZABjAA0ALwAyAGEAMgAzAGEAZQAmAAkAJgBlAAwAZgBfAGQAZgANAGUAZAANAGYAZQAJADEAZQAxAGAAXwBmAGAAZQBgAGYAZQANAAwAZwBoAGkAagBrAGcAbABoAGcAbABtAGgAbgBvAGcAbQBpAGgAZwBpAG4AbABwAG0AawBqAHEAawBxAHIAaQBzAHQAdQB2AG8AdwBxAHUAbQB3AHgAdwB1AHgAeQB1AG8AcQBqAHUAeQB4AHUAbwBuAHkAcAB6AHcAeABpAG0AbQBwAHcAaQB4AHMAbwBqAGcAWABbAFkA","c":"xMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHbQcMxMfHxMfHxMfHgVlZxMfHnGpvrFVepQITxMfHxMfHxMfHxMfHxMfHxMfH1tvbg4SExMfHRwACxMfHXwAFbSsvxMfHxMfHwXF0VFVVQgADVFVVQAAFxMfHhTc9tJx78/j35Obm9fj45efnxMfH9fj45efnxMfHra+vxMfHamZmxMfHjlVaxMfHj1VZZAAFxMfHlFVaxMfHxMfHlmRnxMfH5efndCUoxMfH5ebmxMfH5efmowsWxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfHxMfH"},
+  bento: {"src":"dishware_container_takeAway_a01","name":"便當","kg":0.14,"mu":0.7,"e":0.4,"size":[0.2099,0.0801,0.1998],"half":0.104949,"p":"MSNv0SQYLhYp8xsDSGSg84YA9WP40sMa2R0B02dlo/Gi84NscXOFBI52rqq10aypd9wizxFc4JxH0ghjcV8F0wxfWIQH+sRsAYCi/6a0DoUi+WCQEokR9f3NQ4mS9DEQofc20uUAepTQ0hI8dZTc0lcbFZilzxLqiqCV0AWaeN/n0QaeepTQ0qbAIixrzxTo9WP40vTh2R0B01GX++aJ9JKIcXN8BSqGj2AG0yKfV4F8BYKGXNVT0Bhg8qNX05NLdpU208BXKixb0kwS912C0O4YxmMG9Jr6rArM9Mf7UxeC0NlY4PLP9IVpvF1b0o9ds/YB08sAR4Gf/GVJN5e31KAxJ5+hz4Yh0Zbi0U7yPIo49f0M+SW001roBVuC0BXnNXp8BV22kle000+ZTR1b0s2ZoPo69N2UE6Ac01SZLNtD0PmfnJig0Gy4PIo59V7fm5ij0CfZTHp8BT8bqHqsBf9GwH+FBNvdsnp8Bcjw/3/uBjCyJX/zBVrzcp9/JsBP5owy/UVIgYr9+zkmgYr9+37Wcp9/Jvisy1XeL3pVv3PWAh5hInSaBY1yDTeDLCFeiAj6KqRdrx2uAq9ur+kjLM9ak+3lAFtukMTCKP9cl766/6dtv59T/9Z58I9k+9Frp28qBKic13rGBovwitgoLU4pVCe7L3okdVflLUGm5owy/XO0xCwoA+yN5x+VLuOiEvyJAvCOdfyxKRehz7ygKQOhTr54AICPDJ5Y/R+LmyjQLIvUadMGKonTb54yJ+VPuqYnKgOkCL+jAHhunM/KLOpSAPHjAcxwEAnfLgVahxuBA2Vv/1OhL/JZqOoILWVbP9hFLs8pnyfmLR8qXlTZMKSkqOoILVOhjhhALBSeyO32Aa2Nc8zjLEOjTM6nAViOyyfeMP3XZ9EDLkzcJbpTKuG6","i":"AAABAAIAAAACAAMABAAFAAEABAABAAAABgADAAIABwAIAAkAAwAEAAAACgAEAAMACQAIAAUACQAFAAsABgAKAAMADAANAAsACwAOAA8AAQAFAAgAAQAIABAACQALABEADwARAAsACQASABMACQARABIAEgAPABMAEQAPABIABwAQAAgACgAGAAUACgAFAAQAFAAVAAcAFAAHABYAFwAYAAIAFwACAAEAGQAXAAEAGQABABoAGwACABgABgACABsAGAAXABkAHAAYABkAFAAdABoAFAAaABUAGwAYABwACwANAA4AEwAWAAcABwAJABMAAQAQABUAAQAVABoADQAdABQAFAAWAA0AFgAOAA0AEwAPAA4AFgATAA4ABwAVABAAGgAdABsAHAAZABoAHAAaABsAHgAfACAAIQAiACMAIQAjACQAJQAhACQAJQAkACYAJwAiACEAJwAhACUAIAALAB4ABgAiACcAJAAoAB4AJAAeACYAKQALACAAIAAqACkAHwAqACAAKwAqAB8AKwAsAC0AKgArAC0AKgAtACkAHwAeACgAJgALAAYACwAmAB4AJwAlACYAJwAmAAYALgAkACMALgAjAC8AMAAbADEAMgAzACQAMgAkAC4AMAAvACMABgAwACMABgAjACIAMQAyAC4AMQAuAC8ADQAbAB0ANAA1ADMANAAzAA0AMAAxAC8AHwA2ACsAKQAtAA0AJAAzADUAJAA1ACgALQA3AA0AKwA4ACwANgA4ACsANAANADcANAA3ADYALAA3AC0AOAA3ACwANgA3ADgAHwAoADYANgAoADUAMQAbADMAMQAzADIANgA1ADQABgA5ADoAGwAwADsAOQAGADwAGwA9ADAAPgA5ADwAGwA7ADwAGwA8AAYABgA6ADkAOQA8AAYAMAA9ABsAPgA8ADkAMAAGADwAMAA8ADsAKQAMAAsAHQANAAwADAApAB0AHQAMAA0ADAAdACkADQAMACkAPwBAAEEAQQBCAEMAQQBDAD8ARABFAEYARwBEAEYASABHAEkASgBIAEkASgBJAEsATABKAEsATABLAE0ARwBGAEkATgBLAEkATgBJAEYATgBNAEsATwBAAD8APwBOAE8ATQBOAD8ATQA/AEwAUABRADkAUgBTAEcAUgBHAD8ARQBQAEYARwBIAEoAPwBHAEoAPwBKAEwARABUAFAARABQAEUAVQBDAEIAVABWAFAAVwBYAFYAWQBYAFcAWgBbAFgAWgBYAFkAVwBWAFQAXABWAFsAWwBWAFgAXABDAFUAQwBcAFsAQwBbAFoARwBTAF0ARwBdAFQAXgBaAFQAXgBUAF0AUgA/AFoAUgBaAF4APwBDAFoARABHAFQAVABZAFcAWgBZAFQAUwBSAF4AUwBeAF0AXwBBAEAAQQBfAGAAQQBgAEIAYQBiAGMAZABjAGUAQABPAE4AZABlAGYAZwBjAGQAYgBjAGcAYgBhAGMAZgBlAEYAZQBOAEYATgBlAGMATgBfAEAAYwBiAF8AYwBfAE4ARgA5AFEAaABiAGYAaABmAGkAYgBnAGQAYgBkAGYAZgBGAGoAYABVAEIAagBQAFYAawBsAFYAawBWAG0AbgBrAG0AbgBtAG8AbABqAFYAbQBcAG8AXABtAFYAXABVAGAAbwBcAGAAbwBgAG4ARgBQAGoAZgBqAHAAZgBwAGkAcQBwAGoAcQBqAHIAaABxAHIAaAByAGIAYgByAGAAYgBgAF8AcgBuAGAAagBsAGsAcgBqAGsAcgBrAG4AaQBwAHEAaQBxAGgAOQBGADoAUQAwAFAAOQA6AEYAUQBQADAAOQBRAD4AOQBGAFAAMAA7AFEAPQAwAFAAOQA+AFEAMABRADsAPQBQADAAUQBQAEYACwAFAAYAGwANADMA","c":"9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq9PLq"},
+  cone: {"src":"construction_trafficCone_18inch_a01","name":"三角錐","kg":1.59,"mu":0.4,"e":0.4,"size":[0.2544,0.4554,0.252],"half":0.227684,"p":"J/f/f+0A4NifiRoXpdOfiTYJHNSAiFLxkCKfiUviVAn/f4n+oBmfiXTamy6AiDz6YzoWh/gHbjYWh+rprfgWh0LGbgmAiIrSq+uAiHXW2tEWh6zcON2AiIvhv8cWhyvx+eiAiMMoqtwWh8surfgWh2U6HAyfiVMsyS4Wh/sjvhyAiF4lMSqAiPoUYAb/fzwHH///f3AJHAL/f1H3vQwOTr8M5PwOTo4RFAoOTrnx8xAOTq/6rfoOTrLvt/EOTpH2t/EOThYKzO4OTi7/Kxtij4IozhFi+H8aBvpyjyUwIzByj58GIB5i+HEKbCJyjznekxZi+BLqFC5ij8vwuB5i+C/4pxVyjxHVLvpi+DMfheByj5ckLvpi+HXh6fZyjwXRqOhi+JPrJt5ijyjeptJyj9Pwc+Fi+DD6A9Fyj70JN9hyjyAbWedi+H0Tsh2UgjUzVuaUgqPLQMYWh/gHuxYWhzfKm9eUjpEfpcv4jbhGhEcTjZk1ATRsjmZFzEafi97FT8uUjXu56T6fi7q7e7pAjhHMebmUjVY1uLufi7zB8Lyfi7VA6T6fi+5EocuUgljmfLgqg2HPsMiUgjYTT76Rg1ZCltmUgn8s1MWRg9hG+TyRg6i6KzGUgrDfNBOUgrLI3kQqg98+8TmUgsoLu0CRg75D/AeUgpM68jyyghgD7USygtX+FESyghgDKQSygvQ+fQKygpNEUgCygs87e/yygvQ+jv2yghZEfQKygjDEUgCygmy7FgOygpG8Nz6ygrf8bcKygvADaruyglQAIcABgG/8j7yygpD9LsSygij+UvyygiPAO8PXgp/BptcogNjR4tAYgCXUH8EogLjIFdTXgkPXXs7XgofWQdfXgpnPvMDXgqTHu8jXghTB/NXXgqkqfsYogPg/H8EogGI8QdfXgg4xnM8ogHApsdDXgg4pu8jXgpQ/P8TXgpQ/EsHXguo32j8ogKHH8i/XgpnXpyrXgv7V7TcogCHBYinXgpnPATnXgr7Akj/XgkHE1D7XgvfJDCnXgvQvBzEogHAphT8ogO83AjlJgOM/zS7XgvIokj/Xguo3JjrXggZALciRgyi5fkeRgy/I","i":"AAABAAIAAwAAAAIABAAFAAYABwAFAAQACAAHAAkACQAHAAQACQAEAAYACgAGAAsACgAMAA0ADQAMAA4ADQAOAA8ADwAOAAMADwAQABEAEQAQABIAEgAQABMACgALAAwADwADAAIAFAATABUAFAAVABYACAAWAAcADwACAAEADwABABAABwAXAAUAFwAHABYAFQAXABYAAQAYABAAAQAAABgAAwAZAAAADgAZAAMADAAZAA4ABgAFABkAGgAXABsAHAAFAB0AGgAFABcAHQAFABoAHgAZABwAHAAZAAUAHwAZAB4AHwAAABkAIAAAACEAIQAAAB8AIAAYAAAAGwAYACAAIgAjACQAJQAmACMAJQAjACIAJwAoACkAKQAoACoAJQAqACYAKQAqACUAKwAoACcAJAAsAC0AKwAuACgALwAuACsALwAwAC4AMQAwAC8AMgAzADAAMgAwADEAJAAjACwANAAzADIANQA2ADQANAA2ADMALQAsADYALQA2ADUAGwAXABgANwASABQAOAAKAA0AOQAPABEAEgATABQAFAAWAAgACQAGADoAOgAGAAoANAA7ADUALQA7ACQABgAZAAsACwAZAAwAEAAYABMAEwAYABcAEwAXABUAPAA7ADQAPQApACUAPgAiACQAJwApAD8AJwA/ACsAKwBAAC8ALwBAADEAQAAyADEAPAA0ADIAPAAyAEAAPAA+ACQAIgA+AD0APQAlACIAQQBAAD8APwBAACsAQgBDADwAQgA8AEAAPwApAD0ARABCAEAARQA8AEMARgA9AD4ARwBIADgARwBJAEgASgBIAEkASQBLAEoASgBLAEwATQBOAE8ATgBQAFEAUAA3AFEANwBSAFMASwBTAEwATwA4AE0AVABVAFYAVwBYAFkAWgBZAFgAWgBYAFsAXABdAF4AXwBVAFQAYABhAGIAYgBhAGMAZABiAGMAYABiAGQAZQBdAFwAZgBnAGgAaABpAGYAaABqAGsAZwBsAGoAaQBtAGYAZgBuAGcAZwBuAGwAaABrAGkAaQBrAG0AaABnAGoAbwBwAHEAbwByAHAAcwB0AG8AcAB1AHYAcAB2AHEAcQB2AHcAcQB3AHMAcwB3AHQAcAByAHUAcwBvAHEAeAB5AHoAegB7AHgAegB8AHsAewB9AH4AewB+AHgAeAB+AH8AeAB/AHkAewB8AH0AgACBAIIAgACCAIMAgQCAAIQAggCFAIYAggCGAIMAgwCGAIAAgQCEAIIAggCEAIUAhwBNAEgAUABNAIgASABNADgATQBAAEEASgBDAEgASABDAEIAUgBMAFMAUgA+ADwAUgA8AEwAiAA/AD0AiAA9AFAATQBQAE4ASgBFAEMAhwBEAEAAUgBGAD4ASABEAIcAQgBEAEgAPwBNAEEAPwCIAE0ATABFAEoATAA8AEUAUAA9AEYAUABGAFIAUgA3AFAAOQBJAEcAOQARAEkASQARAEsAEQASAEsAEgBTAEsAUwASADcAFABRADcAFAAIAFEACAAJAFEACQBOAFEACQA6AE8ACQBPAE4AOgAKAE8ACgA4AE8ADQBHADgARwAPADkADQAPAEcAJAA7ADwAhwBAAE0ANQA7AC0AIwAaABsAGgAjACYAGgAmACoAHQAqACgAKAAuABwAHgAuADAAHwAwADMANgAhADMAIAA2ACwAGwAsACMAGwAgACwAIQA2ACAAHwAzACEAHgAwAB8AHAAuAB4AHQAoABwAHQAaACoA","c":"7HpP6nhO73A96nhN+WIj+mIj+mMj/GQj/GQk/GMj+WIj/GQj/GQj+WIj/GQj/GQj+WIj/GMj/GMj/GMj+WIj+mMj639W7nVF8HA97HFC7XtO6Ihl7nZI73RD7YRd8HdG7ntO9WAj82458XtL9GAj8HRD9GAi82cu8nI/9F8i82oz9WAi8Ws19WAi9WAi6HdO8Gw39WAi9WAi9WAj6nlP9WAi7m079WAi8Gkz9WAi8Ww39mEj9WAi7m488WYv9WAj9GAi+mMjlDwX+mMj/WQk+WIj/GMj+2Mjyk8d818i631T7HZI73NC7XxR6YdiEgwKKRQMMhgOEgwKEQsKRx8PEQsKEgwKRh8PEQsJEgwKEgwKIhILEgwKMhgNEgwKEgwKMhcNEw0LEw0LEw0LEQsJEgwKEgwKEQsJEQsJEQsJEgwKEQsJEgwKEgwKEgwKEQsJEQsJEQsJEgwKEQsJEQsJEQsKEgwKEQsJEQsJEQsJEQsJEQsJEAoJEAoJEQsJEQsJEQsJEQsJEQsJEAoJEQsJEQsJEQsJEQsJEQwKEQsJEgwKEAsJEQsJEAoJEQsJEAsJEQsJEQsJEQwKEQsJEQsJEQsJEQsJEQsJEAoIEQsJEQsJEQsJEgwKEQsJEQsKEgwKEgwKEgwKEQsKEgwKEQsKEgwKEgwKEgwKEQsJEQwKEgwKEgwKEgwKEgwKEgwKEgwKEgwKEgwKEgwKEgwKEgwKEQsJEQsJtkkbEQsJUiMQUyQREQsKEQsJUiMQlDwXEQsJ11UfczAUUiMQEQsJEQsJUiMQMRcMEgwKEQwKdC8U36yg4JN65I9x4JmD5Zh+4JN745d935iB5JN34ZiA5JqC4bSo4Kyf4Kma4Ly246WT5JqB"},
+  wood: {"src":"storage_crate_wooden_a01","name":"木箱","kg":7.13,"mu":0.5,"e":0.4,"size":[0.2773,0.192,0.3713],"half":0.185633,"p":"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","i":"AAABAAIAAwAEAAUABgAHAAgAAQAAAAIACQAKAAsADAANAA4ADwAQABEADQAMAA4AEgATABQAFQASABQAFgAXABgAGQAaABsAFAATABIAGAAXABYAHAAdAB4ABQAEAAMAHQAcAB4AGQAbABoACQALAAoACAAHAAYAHwAgACEAEAAPABEAEgAVABQAIgAjACQAJQAmACcAKAApACoAKwAsAC0ALgAvADAAMQAyADMANAA1ADYANwA4ADkALAArAC0AOgA7ADwANwA5ADgALwAuADAAJgAlACcAKAAqACkAPQA+AD8ANQA0ADYAPgA9AD8AIgAkACMAOwA6ADwAQABBAEIAQQBAAEIAMgAxADMAHwAhACAAQwBEAEUAQwBFAEYARwBIAEkARwBJAEoARgBFAEsARgBLAEwATQBOAE8ARwBEAEMARwBDAEgAUABRAFIAUwBRAFAASwBUAEwAVQBWAFQATQBKAEkATQBJAE4ATwBOAFcAUwBXAFEAUgBRAFYAVQBUAEsAUgBWAFUATwBXAFMAWABZAFoAWABaAFsAXABZAFgAXABYAF0AXgBaAFkAXgBZAFwAXwBbAFoAXwBaAF4AXABdAF8AXABfAF4AXQBYAFsAXQBbAF8AYABhAGIAYABiAGMAZABjAGIAZABiAGUAZgBnAGgAZgBoAGkAagBpAGgAagBoAGsAbABtAG4AbABuAG8AcABvAG4AcABuAHEAcgBzAHQAcgB0AHUAdgB1AHQAdgB0AHcAagBrAHgAagB4AHkAeABnAGYAeABmAHkAZgBpAGoAZgBqAHkAZwB4AGsAZwBrAGgAcABxAHoAcAB6AHsAegBtAGwAegBsAHsAbABvAHAAbABwAHsAbQB6AHEAbQBxAG4AdgB3AHwAdgB8AH0AfABzAHIAfAByAH0AcgB1AHYAcgB2AH0AcwB8AHcAcwB3AHQAZABlAH4AZAB+AH8AfgBhAGAAfgBgAH8AYABjAGQAYABkAH8AYQB+AGUAYQBlAGIAgACBAIIAgACCAIMAggCBAIQAggCEAIUAgACDAIYAgACGAIcAhgCFAIQAhgCEAIcAgwCCAIUAgwCFAIYAgQCAAIcAgQCHAIQAiACJAIoAiACKAIsAjACNAI4AjACOAI8AiQCOAI0AiQCNAIoAigCNAIwAigCMAIsAjwCIAIsAjwCLAIwAjgCJAIgAjgCIAI8AkACRAJIAkACSAJMAlACVAJYAlACWAJcAkQCWAJUAkQCVAJIAkgCVAJQAkgCUAJMAlwCQAJMAlwCTAJQAlgCRAJAAlgCQAJcAmACZAJoAmACaAJsAnACdAJ4AnACeAJ8AmgCfAJ4AmgCeAJsAmQCcAJ8AmQCfAJoAnACZAJgAnACYAJ0AnQCYAJsAnQCbAJ4AoAChAKIAoACiAKMApAClAKYApACmAKcAogCnAKYAogCmAKMAoQCkAKcAoQCnAKIApAChAKAApACgAKUApQCgAKMApQCjAKYAqACpAKoAqACqAKsArACtAK4ArACuAK8AqwCqALAAqwCwALEArACpAKgArACoAK0AsgCzALQAtQCzALIAsAC2ALEAtwC0ALYAtQC4ALMAuQC6ALgAuQC4ALsAuQCvAK4AuQCuALoAtwC2ALwAsgC0ALcAuwC4ALUAvAC2ALAAvQC+AL8AvQC/AMAAwQC+AL0AwQC9AMIAwwC/AL4AwwC+AMEAxADAAL8AxAC/AMMAwQDCAMQAwQDEAMMAwgC9AMAAwgDAAMQAxQDGAMcAxQDHAMgAyQDGAMUAyQDFAMoAywDHAMYAywDGAMkAzADIAMcAzADHAMsAyQDKAMwAyQDMAMsAygDFAMgAygDIAMwAzQDOAM8AzQDPANAA0QDOAM0A0QDNANIA0wDPAM4A0wDOANEA1ADQAM8A1ADPANMA0QDSANQA0QDUANMA0gDNANAA0gDQANQA1QDWANcA1QDXANgA1gDVANkA1gDZANoA2wDXANYA2wDWANoA2wDcANgA2wDYANcA2QDVANgA2QDYANwA3QDeAN8A3QDfAOAA4QDgAN8A4QDfAOIA4QDiAOMA4QDjAOQA4wDeAN0A4wDdAOQA3gDjAOIA3gDiAN8A5QDmAOcA6ADkAN0A3QDpAOgA3QDgAOYA3QDmAOkA6QDmAOUA6QDlAOgA6ADlAOcA6gDrAOwA5ADnAOEA2gDZAO0A2QDuAO0A2QDcAO8A2QDvAO4A7gDvAO0A7QDvAPAA7QDwANoA5wDkAOgA2gDwANsA8QDyAPMA8QDzAPQA8gDxAPUA8gD1APYA7ADzAPIA7ADyAPYA7AD3APQA7AD0APMA9QDxAPQA9QD0APcA9gD1AOoA9QD4AOoA6gD4APkA9QD3APgA+AD3APoA+AD6APkA+QD6AOsA+gD7AOsA6gD5AOsA7AD2AOoA/AD9AP4A/AD+AP8A/wAAAQEB/wABAfwAAgEAAf8AAgH/AP4AAgH+AP0AAgH9AAMBAQEDAf0AAQH9APwABAEFAQYBBAEGAQcBCAEJAQYBCAEGAQUBCAEKAQsBCAELAQkBCwEKAQQBCwEEAQcBBwEGAQkBBwEJAQsBDAEKAQgBDQEKAQ4BCgENAQQBDwEEAQ0BDQEOAQ8BEAEEAQ8BBAERAQUBBAEQAREBDwEOARABEAEOAREBDgEMAREBCgEMAQ4BEgETARQBFQEBAQABFgEDARcBFwEYARYBAQEVARkBAAEaARUBGgEbARUBFQEbARkBAQEZAQMBAwEZARcBGQEYARcBGwEYARkBAAEYARsBAAECARgBGgEAARsBHAEdAR4BHAEeAR8BHwESASABHwEgARwBIQESAR8BIQEfAR4BIQEeAR0BIQEdASIBIAEiAR0BIAEdARwBIwETASQBJAETASIBIAElASYBIAESASUBEgEUASUBJQEUASYBIAEnASIBIAEmAScBJgEjAScBJgEUASMBFAETASMBEgEhARMB8ADvANwA3ADbAPAA6wD7APcA+wD6APcA9wDsAOsA5wDmAOAA4ADhAOcAFgEYAQIBFgECAQMBEQEMAQUBCAEFAQwBJAEnASMBJwEkASIBEwEhASIBrACvALkAQwBGAEwARABHAFAARwBNAE8ARwBPAFMAVQBLAEQAUgBVAEQARwBTAFAAUgBEAFAAqACrALEArgCtALoASABDAFEAQwBMAFQAVwBOAEgAQwBUAFYAUQBXAEgAQwBWAFEASQBIAE4ARQBEAEsAqQCsALIAtwCpALIArAC5ALsAvACwAKkArAC7ALUAtwC8AKkArAC1ALIAqgCpALAArQCoALQAqACxALYAuAC6AK0AswC4AK0AqAC2ALQAswCtALQARwBKAE0A","c":"bWhheXd0e3l1bWhhenh1hYSCiYmGhYSCgYB9fnt4iIeFbGhhgYB9iIeFfXt5eXd0fXt5bGhhenh1e3l1goB/iYmGfnt4fHt4fXt3fHt4bGhgamNafHp3cGpghYJ/bGhgdnRuhYJ/amNafXt3fHt4eHNvcGpgeHNvfHt4dnRugYB+gYB+fHp3goB/b2ZaeGlabGFOfm5ZdmZMemZNg21TfWZSdV9LemFOgmdQemJOeWBLa1hGeGRMemRRdF1LemBMgGdPgWdQemFNb2BMa2FQd2dUdG5mdmJJdmZOd2NJc2ROdGRUcWRWeXFneG9hbF9Ob1tLbmFQdF9MhW5XZVhIalxLemJKiWhHbWFNbGBOd2RPcmBKd1o/bV9OcGBNflg3ZlhIeGFMcGJRal9Nb15NhmVIjHdac1tCcmBKe2VRb2NScl9KcGBMe2RLiW9NaV5Oal5OcWFPa19PdV5Jbl9Mbl9McFtIe2RSalpKeF5IbF5OcWJQbFpIcmFPd2FPcl9ObF9ObFpJaVpGZ002a1pJaWJQbV9NbF1KaV1MbmFQcGBOcV1KdVtFemFIeV5HeGBMeGBNaltKbFxLa1tJal1MbGBPa11MbE04cVA3h2xVhGlTcGBLdWBHfWZKfWZHfWVLeGNLfmVHe2NIdVtEcF9NhWhPdWZTe2FKemJMaVpIb2JPbV1MaV1Lbl9NalpHhmlNi3FWgGhSg21XcGNNeGFIe2hNfmZIeWRLdmRPe2dQe2dPbFxNfWJNcV1Kc2BOcl9LfmNGgWVPeV9FeGBLf2RQf2dQemJOfGVPg2lTg2ZRbFtHfmA9gmdRgmNNgWVQg2dPbGNVZVtMcW9nb2NUfnNncmpgb19KcWNSYU49ZVxQcGBLbV1Ia2BQbGFTdWFIc2FMdWFIcWBMbWlgd21kcGRWe2hXcV9NenRuaV5OcF9Obl5La19OfHBkeWxccWhbb2lgYVBBXE9DbV5KbF1KeHdzd2pad2ZTfmhRaFdEc2xdf2tVeWdVdHJshGtTbGRUbV1Kd2JMaVlJY087aWBNbWNQa2NSa2JNaFA4iYmGbWlgamZdcmJRbGRUaFA4aWBNaFA4dGteY087g3JifnhwjWhHdHJsdnVwgGZOeHdzaWBNZlxQaWNQbV9Nb2FJi21Tb2ZYa2dYdV9JgGJIaWJQbV9NjnNbfHp4g4KAaWJQbF9MaWJQbF9MhnZma2dYa2dYe2xbdXRuhGlOhGxUdGFOa2FSalZFaFI/hGZIenh0cGZYc2FOcWBOeGNOdVpBcmNSb2RXb2RTaVtHdVpBbF1KgHhwdXFqdnRwdnRxcG1kcGZYeWdWd3ZxdVpBaVtHdVpBbGNXhnNfbmlgdmVXf3ZreGtdgGRMdm9lenh0iV4zgmVHeHZyenl0b2lfd25haV5Pal5OdFpCZVdHbGNXaF5QblM+blhEaV5Oal5OcWpib1hJgWpQdWtedVI2e3VuaV5Oal5OaV5Pal5OaV5ObGNWgnp0g3BfgndrhWlIhGNHiYiEfm1ca1tMbVpKgXpwgmdRcU40dWlfcFE5Z1pLcmNMiWtOdmBEdmFGhW5MiW5MfWRIjG5NclxIalhFk29Rg2tPfGhRgmpRgGdQh21VZ1pJdWRLiGhQiWhNf2FIgGNNf2JJiGZLiGdMclxIhmhIfWJIel9FfWFHg2VHgGVLZlZF"},
+  crate: {"src":"storage_crate_plasticRed_a01","name":"塑膠籃","kg":2.81,"mu":0.4,"e":0.4,"size":[0.4018,0.2266,0.6015],"half":0.30073,"p":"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","i":"AAABAAIAAwAEAAUAAwAFAAQABgAHAAgACQAKAAsACwAKAAkADAAHAA0ADQAHAAwADgABAA8ADwABAA4AEAAHABEAEgATABQAFAATABIAFQABABYAFgABABUACAAHAAYABwAQABEAFwAYABkAFwAZABgABAAaABsAGgAEABsAHAAdAAQAHQAcAAQAAgABAAAAHgAfACAAHgAgACEAIgAjACQAJQAmACcAIwAfACYAHwAjACgAJgApACMAKgArACgAIwAsAC0AHwAuAC8AIwAlADAAMQAyADMANAAfAB4AMgAjAC0ALAAjADUANgA3ACkAOAA5AB8AOAAfAC8AJgAlADoAJgA6ACkAJQAjADoAJgAvADsAPAA9AD4APAA+AD8AQAAeAEEAQABBAEIAHwA0AEMARAAfAEUARABFAD4AHgArAEYARwBIAEkARwBJAEoASwAsAEwAPgA1AE0APgBNAE4AOwAnACYANwA2ACkALAAzAC0AMwAsAE8ALgAfAEQALAA1AEwARQBQAFEAUABFAEMAKwAeAFIAKwBSACgALwAmAFMAPgBFAEsAJgAfAFMANgBTAB8AHwBUAFUAVgArACoAUgBVAFQAIgBXACoAVwAiACoAUgBUACgAVAAfACgAKAAjACIARQBRAE8ARQBPACwAKwBYADEAKQA2ADgANQBZAFoANQBaACcAJwBaACUAMgAtADMAKwAxADMANQAjADAAMABZADUAJQBaAFkAJQBZADAALgA9ADwALgA8AC8APgA9AC4AOwBOAE0AOwBNACcAJwBNADUAMwBJAEgAMwBIACsAUABKAEkAUABJADMARgBBAB4AHgBAADQAUABDADQAPgBLAEwAPgBMADUAOgBbACkAKwBIAEcAKwBHAEYARgBHAEoARgBKAFAAUABCAEEAUABBAEYANABAAEIANABCAFAAMwBPAFEAMwBRAFAAHwBDAEUALABLAEUALgBEAD4APgBOADsAOwA/AD4ALwA8AD8ALwA/ADsAKAAiACoAOAA2ACkALwBTADYALwA2ADgAXAApADcAOgAjAF0AIwApAFwAXgBfAFUAXgBVAGAAYABVACEAIQBVAFIAIQBSAB4AIAAfAGEAYQAfAFUAYQBVAGAAYABVAF8AYABfAF4AIwAyACQAMgAxAGIAYgAxAGMAYwAxAFgAYwBYAGQAZABYACsAZAArAFYAVgAqAGUAZQAqACIAZQAiAGYAZgAiACQAYQBnACQAaAAkAGkAagBhAGsAZQBnAFYAZwAhAFYAYQBsAG0AYQBtAG4AbwBwAHEAbwBxAHIAYgBzACQAYgAkADIAVgB0AGIAJAB1AHYAdgB3AHIAdgByACQAawBpAHgAeQBsAGEAcAB4AHoAcAB6AHEAcQB7AHIAbAB8AG0AIQB9AFYAfgB/AIAAfgCAAIEAIACCAIMAIACDACEAYQCEAIIAYQCCACAAhQCGAIQAhQCEAGEAhwCCAIgAhwCIAFYAiQB2AHUAigCLAIwAigCMAI0AfABsAHAAbgCFAGEAdgCOAHcAhgCPAIQAbACQAGgAbABoAHAAawBhAJAAYQAkAGgAaACQAGEAYQBgACEAJABnAGYAZgBlAJEAkQBlAGYAIQBnAGEAhAB2AIkAVgBiAGMAVgBjAGQAeAB5AGsAewBxAHoAeAB7AHoAdwBwAG8AcwBiAHQAcwB1ACQAdQBzAHQAVgB1AHQAcgB3AG8AbgBtAH4AbgB+AIEAhgBuAIEAhgCBAIAAfABwAIwAfACMAIsAcAB3AI0AcACNAIwAdQBWAIgAggB1AIgAfQAhAIMAhgB3AI4AhgCOAI8AewB4AJIAVgB9AIcAfQCCAIcAggB9AIMAdQCCAIkAiQCCAIQAdgCEAI8AdgCPAI4AbgCGAIUAdwCGAIoAdwCKAI0AhgB8AIsAhgCLAIoAfACGAIAAfACAAH8AbQB8AH8AbQB/AH4AZwBlAGYAeQB4AGkAeQBpAGsAeABwAGgAeABoAGkAbAB5AGsAbABrAJAAJAB4AGkAkwAkAHIAlACVAJYAagCUADkAlwCUAJgAmQCaAJsAkwCcACQAnACdACQAkwByAJ4AagCfAKAAoQCeAJkAoQCZAKIAowCkAKUAowClAKYApwA5AJUApQCTAKgApQCoAKYAqACTAJ4AqACeAKkAqgBhAGoAqgBqAKAAqwCZAKwAqwCsAJ0AmQCeAHIAmQByAKwAmgCgAK0AlQCjAK4ArwCwALEArwCxALIApwCVALMApwCzALQAagCnALUAtgBqALcAuAC5AKYAuACmALQAugCmAKgAuwC8AL0AvgC/AMAAvgDAAMEArQCbAJoAwgCjAMMAnwBqALYAqACpALwAuwC0ALoAtAC7ALUAuwC9ALcAoACaAJwAoACcAMQAnQCqAMUAqgDEAMUAxQDEAGoAxgBqAJMAagCcAJMAnABqAMQAagDHAJQAyACjAMYAlQCUAMcAyADJAMoAyQDIAMoAxgDHAGoAowCVAMYAlQDHAMYAxgCTAMgAuwC6AKgAowDCAKQAnQDFAKoAuwC3AGoAmQCrAJoAmgCrAJ0AqQChAKIAqQCiAJsAmwCiAJkAngChAKkAnwCwAK8AnwCvAKAAvQCxALAAvQCwAJ8ArQDBAMAArQDAAJsAmwDAAL8AmwC/AKkApgC5AKMArgCzAJUAtAC1AKcAvQC8AKkAowC5ALgAowC4AK4ArgC4ALQAtACzAK4ApgC6ALQAagC1ALsAqAC8ALsAnwC2ALcAnwC3AL0AqQC/AL4AqQC+AL0AvQC+AMEAvQDBAK0ArQCyALEArQCxAL0AoACvALIAoACyAK0AowDIAMoAnQCcAJoAoADEAKoAeQCqAMUAeQDFAGsAawDFAGoAYQCqAHkAJACdAHgAeACdAKwAeACsAJIAkgCsAHsAewCsAHIAmACUAJYAlgCVADkApwBqADkAOQCUAJgAmACUAJcAmACXAMsAywCXAJgAkwClAF0ApQCkAMwAzACkAM0AzQCkAMIAwwCjAMoAwwDKAM4AzgDKAMgAzgDIAM8AzwDIAJMAzwCTAFwAXACTAF0AXQAjAFwA0ABcANEANgDSANMAwwDUAJYAzgDUAMMA1QDRANYAwgDDAM0AOQDXANgA2QDQANoA2QDaANsAXQDbANoAzADcAF0AzABdAKUA3QDeAN8A4ACWADkA4QDiAOMA4QDjAF0A1QDXADkA0ADkAOUA0ADlANoA2gDmAF0AlgDnAMMA6ADpAOoA6ADqAOsA7ADtAO4A7ADuAJYA7wDwAPEA7wDxADkA8gDzAPQA8gD0AMMA8QD1APYA9wD4ANAA9wDQAPkA+gDXANAA4QD7AN4A3AD8AF0A3gD9AOEA2ADvADkA4QD2AOIAXQDjANsAOQDSADYA/gD/APEA8QAAAf4A8QDwAPUA1wDSANAAOQABAeAA0ADSAFwAOQDUAFwAOQBcANIAOQCYAJYAzwDOAAIBAgHOAM8AlgDUADkA1ADPAFwA4QBdAPwA4QD8APsA8QDhAP0A8QD9AAABwwDMAM0A0QDVANMA0ADWAOQA5gDaAOUA1gDmAOUA1gDlAOQA4gDQANkA3ADMAN0A3ADdAN8AzADDAN0A3ADeAPsA3AD7APwA3gDcAN8AwwDeAN0A4gDbAOMA2wDiANkA2ADXAOgA2ADoAOsA9QDYAOsA9QDrAOoA+gDQAPgA0ADiAPkA3gDDAPQA/gDeAPQA/gD0APMA5wCWAO4AlgDgAOwA/gDgAAEB/gABAf8A9QDiAPYA5gDWAAMBwwDnAPIA5wD+APMA5wDzAPIA/gDnAO4A/gDuAO0A4AD+AO0A4ADtAOwA3gD+AAAB3gAAAf0AOQDxAP8AOQD/AAEB4QDxAPYA2AD1APAA2ADwAO8A4gD1APcA4gD3APkA9QD6APgA9QD4APcA+gD1AOoA+gDqAOkA1wD6AOkA1wDpAOgA1ADOAM8A1QDWANEA1QDRANMA1gDQANEA1wDVANMA1wDTANIAOAA2ANMAOADTANUANgAfADkAOQA4ANUAXAA3ANEANwApANEAKQDWANEAKQBbAAMBKQADAdYAWwA6AOYAWwDmAAMBOgBdAOYA","c":"kFxZlFxZlFxZlmJfl2hml2hmlWJflWJfmWVjmWVjm2tnmGlnmGlnlWBelWBelmJfm2tnlmFelmFeoW1qoW1qlF5clF5ckFxZlmhkkVtZrGNkp3FtoVxbn15cqmNiqmFgo2ZmmHFsqXNwr2pqnYJ7o2FhpGhmpWBflGJflGZjrGFfrGBfqGFgpmBemWRhnV5cmGBenmNimG5qmm9ql1hVqWRjqGRjpF9eo2Bep2RipGBep19epWBfp2trp2VkmHNtpGNgo2Zkn11cn1xbpFxbnFpYnmZlnGNglmRimWpnt25vl2JfqWBfqWBfnFlZmWFepmxqnmBdo11cqHh2nVtcp3dzpWlmo2RhrmZmrWppqm1qpWxooWJhpWpokmhlm2xqnGhnp15dp19eqG1qpGlmqWZmomJgpWFhn1tanH55nV9col5dpGBfpGRiqGFhpVxbonNxomtpm2JepGdll25pnWFfo2Nho2NhmGBenV5am2hlonVwnmdjll5dnVpZqmBfnVtcmGVhlGJfrmRgrGRjrmVinFBQkVlYkVpYlWVikmBclGJgkmFelF5bk1JRnVNTqmZlpmBfp2FhplxdqWJiqGBfsmlqtWprunFyqWRkpmRkomRiq2NikWBdqmFho1pZk2tml2xpp29upW5rpW5qqWZmpW5qqWxrsXBvqGJipF1clmhlrGFgqmBfqGBfl15bp19emVtamWNhm1tamF9ek1tZk2hlpGNhk2RjomRhpF9dqGBfoWBdpGBfpmJgkGZiq2hnpWppm1xboltakmBeoWRhm2FemHBqpmhmqF1dqF1dmmNhomNjpGdlpWZlnlxcq2BfpGVipmlopWxpqGdlqmtpqGdmpWVllWhmk2lmnGhmnWFfp15eoltapmdno2dmpGFgoF9dnFpap2BgoVpZpWhmpVtao3Rvm2NgoF9doGdmo3Fvolxcl2NholxcpGJho2Feo3FuoFxaml1amlxbll1bq2JhpF1cnV5eq19erF9dlGJflWFer2Fgp2JhmGZjmWZjj1dVpHJuqF5erGBfqF9foG1ppm1qo2xoqmhorHZzlWRhqWBhrnBvqmRkq2lokF1bmWdkqV5eq2NirGJiqF5fqGFfqmZlnWhnoWZkmGNhml1clWNil2dmqWZlo2RioV9gqmdkp2dlpGVjpmBfqGdomm1op2NjnWpomFhYpmxppWFfn15dnFxcl2JglGRgn2dmnlpYm2JgmG5qq2NkmWNgpF5cpF5cmGBfpV5enFpapW9roG1rpnhznFxcmVlZpHl0qV1dpXh0pnVxpG9rpGlmmXBrm25qnmVimGNhpmJhp2JhpmhnompopGZjnlxcl1lZpl9dpmBgpl9en25rnWJfoGdll1dYo11bm2pnpGVkpWRio2FfoHJtqmlmnmRgpWZknGRjo2NiqmNiqV1dlGFfkl5dj11cj1xakmBdrF9ep2Fhpl9fpV5fqWBglV1blmRhl2djnWhnj1dVmlFPmlFPq2hosGtspmBhpmFit25ttmxsuG1srW5voV5gq2NiqGZmsGhmq2JglmFfp19gqmBepVxbqGFhlGhlpnBtqmtprm1st3Bwtm9vp25sk21pq29sqWJjmWRirGJgrGJhq2JgoVdZnl9dmGBenmFhmGFimltZmmxopFxdqGNipGRjollYqWNiolxbq3Rxrmdnqm1slmxorWFirmtqlmRhpmNiqWlopGVhnVxamGtoo11coGBfnGNglGlmqWJjqWJjm2Nip2pnr2VmqG5spVxcoGBfqGppnlxcrWBerWFfqmBgpmRiqHBurWZnp2trqGtqqHt1p2poqWdnp2lnqVxermJjmGpnlWlmmWBfoGFgpl1cpGVkpmpop19epGFfnFZZkXRvlmFgnVxcqF5fsGRiplhapmRipHl0pF1dnWJgoWJhlWNip2Ffp2NinGFfmmpop15gn1xbmWVjo11cpl9epXVwoXBrnVpZnF9cnV1bmV9cqmJgpVxbnlxcrWBelWZimWNhlGNhmWdllWJfl2Nfr2Ffq2BfqF1bp2Bep2Jhp2Nhp15eqmBf"},
+  stool: {"src":"furniture_stool_woodenOld_b01","name":"木板凳","kg":7.97,"mu":0.5,"e":0.4,"size":[0.5524,0.6357,0.5517],"half":0.317861,"p":"tAbpqUtZVfmYndlbfwaLnepbOvndqVj5WPmTnX2kS/nOnS/5fgaAqlunYPlFqiynygYCqmn5qQYkqscgTfniqUtZjwaTnRcHcgYbqrLHiAZ5nXGkrwaPnT35dgZuqicHsPlwnUgHkfkUqvUGtWHoxff3kVBrGU4J027rgLIHYjEHbhD2ekfMTAL3MWOQgAT4fb/+bZn25s4XbrH2fqX26GD3CQj5nu2Wcghmtp6bOggGgBib+771bWYJughnIVSwgAgQbhS/NQiUgS+eA88QbuQJip0dgD4H3DESbswJM2K+gOcHJLJW4uQI868bHoMJYpHHgBkIzkAQblP25z8Rbs0JmQkUbgox2AftgA9iNvwhgPthIAlU+/xWMwhogaJuk/gngGtuSG2jgGMIN/YSbli/KQkRbjnPYW1QgPr3ngQKgOmQ4gdsgTyRV/duYmpDdfYVbnUxwffhgHtirvgpgF+dR/eb2rSiBvhJgVORDgEBgBKefa9QHtEIIM4WbkQKlMQMPKcJIAoObpsxOQlnDgVFrZ0LgN74FAoTbntACmIJgFT/8Pb0SRu4gfb3bbFA2jAQbhgJywZqgBdvpPcbr89l/G4HgAX6HvYPbgLP8PcegP+SDP4pgO+Qd5Fogvf322FHgMACxpANgFn+Om8TgNQAmVtXne0GdQZcqrQGdwZena8GlVjEqqQG6VhYqnv50OhtqsH5UvlInW75N6e2qrr5YqRKncEGYaQjncP5q1tdnXX5lQZYnVr56yxcqqb5v8ZaqpQGtPqhqqwGOQdfqn35R6eAqtAGvflTnd4GEvkPqmz58QQAb9uzcT4tbifVO0wjb2L7msUibrrOuws0bgJLr/QKb7hLmrY6btbqv94Jb1C7VUc5bqMbdLoGb9AfHuIFb3xGsEoebqjufbQmbwwLxa9IcGn/WbAmfPb8vrFxb4vv+uQ9fmm4DPGZf961evlIfvGz5/cobz+018cIb/UzXLSSf5n71rHyfWX7YLRXfpINGco+bkc5JsLkbx8z2b9EbpgtqDIIb+DGvdk6fqm9ZcOXfI/Mp88IfgbFnU0ucI0UVU5kbj8J8E8rcC0HujkIbz8y+UeSbzojXjBabmo+FLwfblAjy7aXb4sgPLcebhEYleEob+5JYdKab1S+9dTZfFa9iNkacLm5DEzbbvsH7xsAb0dHvPDEbh9OqEojbyQQlrMebmsDMbIzfN/uTrkLfiAhC7R6fPsX78OlfysuUr4QfFctZMf6e004PPq0buywe+eIbtW0Xjesf7AzWw+qfzVKMCH/f11DUewocFiykeOwfbO2ik6XfXwIeElTfjsWCkmGfNYfatPjb8JCAAV/bhlPGhwwb+FKMR7XboG28Rwhbk25K7HRfCcKNBPyfTO0YRKjf7C2hPiJfZCx2AB1cNyvLysccH+8VjK6b8XBy7z1fQLYL+7OfJhNzwLDfJZPsfk6fnNM2EoUcDzjqkfgfMvdFE0gfXrtRMzKf0XJrSRpf569DkuRf9UKGr0Gby3b6bZ4fTfivrwRfE7V9rBWcAIOMbVicBTjjLkacMnZnMX/bynJaMOubtvMWM0ebp/GXjmUfPHIKz48fifTB7GMbhL6kz5ebg/QSjvIfjMwh0dNf8Tl6CsJb7M+X00ab+fsazpAfmHOCinWfDJEFjGEfNI+JsswfgPJCt/afGxISsJcfg7TqD3Ab+vM2CQ6fmhDvk8bfCoBeQMndGNQXRmze85LOdVGfuM/FuGcf0RFmhJafKeyVUtnfj3z/DzUbyw0sDUGcL07/z7rfIMwfStOfFi97QwOcPWw","i":"AAABAAIAAwAEAAUABgAEAAcAAwAFAAgACQAKAAAACQAAAAsABwADAAwABgANAAQADAAIAA4AAwAHAAQADwAKAAkABAAOAAUACAAMAAMAAQAKABAADwAJAAsAEAAPAAsABwAMAAYADQAMAA4AEQAPABAACgARABAAAAAKAAEADgAIAAUABgAMAA0AAQALAAIABAANAA4AAAACAAsADwARAAoACwABABAAEgATABQAFQAWABcAGAAZABoAGwAcAB0AGQAYAB4AHwAgACEAIgAZAB4AEgAWABMAGQAiACMAEwAkACUAJgAnACgAKQAVACoAKwAsAC0ALgAvACwALQAsADAAMQATACUAIAAyADMAEgA0ABcANQAbADYANwA4ADkAOgA7ADwAIgAmACMAHQAhAD0APgAeABgAIgA/AEAAKwBBAEIAGgAZAEMAQQBEACwARQAVABcALABEAC4AHwAcABsAEwApACoAMgAgAEYAQAA/ACYARABHADcASAAkACoAPAAbADUAPwAnACYALAAvAEkASgA5ADAAHwA7AEYAFwAWABIAKQATABYALgBKADAAKwBCACwASwASABQAPQAzAEwARgA7ADoARwA4ADcAJgAoACMALwAwAEkAKgAkABMAFQApABYATABGADoATQBOAD0AOwAfABsATwAaAEMAJQBQADEAOAArAC0AMwAyAEwATgA8ADUAFwBLAEUAHAAhAB0AIgBAACYAGAAaAFEAJwA+ACgAQQArAEQAKgAVAEgAOAAtADkAPgAYAFEANgAbAB0ANwAuAEQAPgBRACgAMwA9ACEAHwAhABwAUABSABQAOQAtADAARQBQABUAFAATADEAPABOAE0ANABLABcARQBSAFAAHgAnAD8AJQAVAFAANQAdAD0ASwBSAEUAUQBDACMATwBDAFEAKABRACMAGQAjAEMAOgBNAD0AOgA8AE0ASwAUAFIALgA3AEoANwA5AEoAQQAsAEIAMAAvAC4AKwA4AEcARAArAEcAPgAnAB4AJABIACUANAASAEsAMgBGAEwALABJADAASAAVACUATgA1AD0ANQA2AB0AIAAzACEAPQBMADoAIgAeAD8AGgBPAFEAUAAUADEAGwA8ADsAHwBGACAAUwBUAFUAVgBTAFcAWABZAFoAWwBaAFwAVwBTAF0AXgBfAFcAWgBgAGEAXwBiAFYAYQBUAFYAYABaAGMAXABaAFkAWwBVAGQAYgBeAGUAVABkAFUAWABlAFkAXABZAF0AXgBXAF0AZQBYAGIAWABaAGEAWQBlAF4AYgBfAF4AXgBdAFkAVgBUAFMAUwBVAFwAXABVAFsAZABhAGAAXABdAFMAVABhAGQAVwBfAFYAYABjAFsAYgBYAGEAYwBaAFsAYABbAGQAVgBiAGEAZgBnAGgAaQBqAGsAaQBrAGwAbQBuAGoAZgBuAG0AbwBsAHAAZgBoAG4AZwBxAGgAbwByAGwAcwB0AHUAdgB3AHgAeQBmAG0AbwBwAHoAewB8AH0AfgB/AIAAZgCBAGcAaQBtAGoAggCDAIQAhQCGAIcAiACJAIoAbgCIAGoAgACLAHoAjACNAIAAcABrAI4AjwCQAJEAcgBvAI0AiwBvAHoAbgCGAIkAbgCSAIYAiACTAGoAawCUAI4AbgCVAJIAbAByAJYAfACXAHQAjACYAJkAcgCNAJYAmgCbAJwAnQB5AJ4AnwCgAKEAngCiAJ0AowCiAJEAaACVAG4ApAClAKYApwB/AH4AqACKAKkAqgCBAKsAdACsAHwArQB4AK4ArwCwAKIAjQCLAIAAbABrAHAAowCvAKIAsQCyAKoAqwCBAGYAdQB0AJcAswB8AHsAtAC1ALYAtwC4ALkAowCQAIMAggC6AHcAegBwAH4AuwCtAK4AnQBmAHkApQCkALwAbgCJAIgAbAC9AGkAvgCzAL8AwACZAKwAnQCqAKsAnQCrAGYAwQC+AMIAqgBnAIEAfACsAH0AwwCDAI8AxADFAGkAvQDEAGkAuADGAMcAagCoAGsAjADAAMgAyQBxAGcAnwDKAKUAwABzAMgAowCCAHYAvADLAJ8AyAC9AGwAqgDJAGcAkwDMAIoAtwC5AM0AngB5AG0AdQDBAMgAxgC7AM4AlABrAKgAjwCRAMUAzwDQAMoAoAB7AJoAgwDRAIQAyACWAI0AnwClALwApgCFAKQAzACIAIoAwQDCAMQAcQCHAIYAlwC+AMEAgAB6AH4AjgDSAKcAugDRANMA1AC3AMkAwwDEAMIAnwChANUAggCEALoAsgDJAKoA1gCHAM0A1wCUAKgA2ACpAM8AiQCGAIUArABzAMAA2QDaAJoArwCtANsAjACZAMAA1QChAKAAuADHALkAzgDLAMcAewDTALMAmACaAH0AsgDUAMkA1AC4ALcAywDOALsA3ADLALwAmgDSANkAngBtAMUAqQDQAM8AcQCGAJIApADcALwAwQDEAL0A2QDSANoAmACMAJsA1gCkAIcA3QDeAIoAcwB1AMgA1ADGALgArAB0AHMA3wDdAIkAdgCCAHcAagCKAKgA0QC6AIQAvwCDAMMAsACvANsAoAC2ALUAtADXALUAggCjAIMA3wCJAKYAkgCVAGgApQDKAKYAvgC/AMIAuwDgAK0AcACOAH4A4ADGALIAtQDPANUAxACPAMUAjgCnAH4AeACvAKMAoAC1ANUArQDgANsA0gC0ANoAxQCRAJ4AgwCQAI8AeAB3AK4AsQDgALIAlAC0AI4AuQDLANwAugDTAHsAvgB8ALMAmgDaAKAA1gC5AKQAigCJAN0AzACTAIgAnQCiALAAfwCbAIwAsgDGANQAkQCiAJ4A0ADfAMoA1QDPAMoApACFAIcArQCvAHgA2ADXAKkAigDeAKkAxgDgALsAdQCXAMEA0wCDALMA0QCDANMArgB3ALsApAC5ANwAqQDeANAAtQDYAM8AoADaALYAkgBoAHEAyACNAIwAywC5AMcAbwCLAI0AewB9AJoA0gCaAJwAuwCgAMsAdwB7AKAAnQDhAKoAyQC3AM0ApgDKAN8AeACjAHYAlwB8AL4AqQDXAKgAnwDVAMoAhQCmAIkA4ACxAKoAwgC/AMMAmwCaAJgAxQBtAGkAkQCQAKMApwCcAH8AywCgAJ8AzQC5ANYAxwDGAM4A3wDQAN4AigBqAJMAhwBxAM0A2wCqAOEA1wDYALUAewB3ALoAfwCMAIAAwQC9AMgAtAC2ANoAfQCsAJgApwDSAJwAuwB3AKAAnACbAH8AjwDEAMMAyABsAJYAsADhAJ0AmACsAJkAyQDNAHEAtADSAI4A2wDgAKoA3wDeAN0A1wC0AJQAswCDAL8AsADbAOEA","c":"XDIdZT4oZFVLXDwsYTwrYTonY0I1Yko9YDwqXjckXz0vYzwmX0A0XTgmXzoqaFZLWzkrXTcjZUc4XzknVS4cYEY4XTYjVTIdWDIdXTgjYD0tYDsjZkAqYj4pVjEeUTUiZUUyXjcjWDgpWzQgYzslYDcjZD4mXToobUkxWzkkUjQgXzolWT4xUDYjZUs1WTMeWjojbEYwYkczUDEeYEItYD0pYDciXjckakQuXjUgZj8nVDQiW0AuXjonVjsqWzstYEcxXDUiZ1A8Xj8pYjwmXjciYUApaEMrZD4oVTspYjwnZDwmVTYlYT0obE84VjQhWT0rYj4oTzMfaEAoWTUgVzsnXzolXTorblE3YEItX0QuYz8rYzskZDwlUzQlXT4vWzIdXjYhY0o0WzUgWzgjaUIrXjgiXkApWj8saEYzYT8pbU41akozVDglUjQiaEIuTTUlVjsnWTwoa0syTjIfZj4pTDQkb040d1Y8YDkjXTUgZT4oXTkkWTwvVjUnVjMgYz4pXkEsWjwqXkQwXzomTDIgZEs2XjsnbEo1WzcmYD0mZEcwYz4nUzMhYTwqY1hQWTMhY0Q0YE9FXzYjWTMiYT0tYj4vWzUkVywZWTQhWj4yaFZLWjkqYz0qWS8bXDQiXTssZEo7XDIfXjUiXjooYEc5Vi4aXDsqYTsoZ0o8XDYlWS4aXj8zZlRJWDEfYkEzW0U5WTUmXT4uVjIiYTonYEc4WjssXUo+YVFFSiUSSSsgUEI6V0c9WUAyRyIRY0s7VzIhVTksZ0o0TkA4alA+XUY5UCgUVDwwTCYVUUI7VkY8UjIjWEI2Xkk8VjkrUEQ9Xko9UCgYVy8bV0c/TywdWjgoSScZUy4cTScWU0Y/VDIiRiAPVDUmVz4xTSkaSy4jTCcWW0c9WkE0TSYWRyISYEk7TiYUVzorUysYTCUTTy0fSSgcWUtCRCohUUI5Ry4jVj0xaEk1TycWTiYUVUY9WEg+TSYUXkk7SyocTykXUzwxVUE3VDAiWEU7TSYUXz0qSigZRSEQSywfTywfVEY+WEM2U0lCTygVT0A5SCMSTC4jVzgqSCIRUTAjTywfTzEmXkIzRycaUCgWVEQ7SCQTVjstTCYVUDAhUSgVVDgpSSYWPxwPWDIeXkAtTSkZUSkWTikXVioWSCMTSSMRZ0MqVDMlUCgVSysdTiweRSgeRywiSSoeUTAeTSYURyUZSisgUzYnV0Q5UykWYE9CUzcpTigVUzQmWS8bQyUWSCMSSiYTTigWSSQSTCYUSSsgZEk5Zko3TiYUTCcXSi8lVSwXUTcsUCkXU0lCSy8jUCoXSy4jUzgrVC4aTDEnTCYUTScWSS4jRi8nTiocVDIkTzIkTigWSikdSCMTUyoWSywgSigbTC8kTyscSCQWSiMRUUlDVTEdUSkVZkQsXT4qUzEkSjMqRyQWUjcsVysWSiUUTSwfSyUTTy4fTS0fSScbSy8kUSgWUi0eRSYZY0k6VD81RjEpXEU5RiYbUDIlVi4cUy4fTy8gSSQTUTElRDEpUSobSiMSUCsZUCgWSSMSUCwYXEAvYEY2TCcWTiYTWTAfUCcVTTAlTScVVUg/UzUoSiQTUCcUUS0fRB8PUDcqUjIiUDAlUygVVzAhUykVRyISVT0ySiQSUC4gVUI4WC8aTCUUSyYTWy4ZTigXSyYU"},
+  bench: {"src":"furniture_bench_woodenSmall_a01","name":"小木椅","kg":7.0,"mu":0.5,"e":0.4,"size":[0.3033,0.2816,0.5019],"half":0.250954,"p":"2Poa5N2tYAsA5LStPgyL4Wqsmw3O46rzQgwX5K7GVQzcyWas+g1gyaOtSgx1yOWs+flx4mGs/POd4mas2gwc4Q9T2AzryQ9T2wx9yL1St/Lv4xCuuvOhyWis2w3OyEYrgQ2ayH7hkA0A4oOtw/LI47gVVPKK42PoSvLOyGcAd/s15OTCtPRByIZSRPM84hNTo/JoyKuvCPVW4wpTjQvW4hVTHvO5ygtTmfflyAhTJcKe/IRkPMjwNUxkL8fhNVlhwkCJuD6s9ylRuO6ae0TpuNydOcVaH4ZTrr0czLxTwLtmuFBafEK2w7SaATjvNRmbIDnjNeWmOLxMuG1hk75FuH1TpOmYuN1kjhamualkzhVovEhjIRUFucNjoLyRuruahvczuCmbQLyZuNGcgDfrNfCr8ji0NbKr9bx5wZ5k/BUHxfNk8bunuE6q8MuNuPmrTMZINZ6ls8fsNYSrPMjuNRybdrzPuQysNT1sB8SrQD+36sFkGjnrNb1b1zfyNVBkNMj4NfRThEMhvAZkP0B5uMxkqEThuNNf7z5Q7uZThEMGu1dTXz1juFlT2RS6uuVknxVHyo9jYb+V2bSa9zfyNbFTavSpR8jc6PIzNpMdEvRTNvHdSrOgN9p737OMNhL43LODNvEzYQIwR1bWZAkURzna0EnER6XSPwaHNj7XO0x8NlGD9AxSNnPhTSn5RkyAVEw3RkuAHrOmQgGAHfPJR/kio/Q6Rhci1fJ+R7kKlkyKRg+e0ExBRu3STU1qPSiA57NwRxCDA9fuRjqAkbPENhyD4LScNy6Am+dQNv2AyvwnR/Qom/V0N7AjDUxMRDgMlEzyRXkVn0zkRkpQJLURNoh8kfqPNjQotbMxR919pLJfQMF2XLOVPv9/Qku3P/9+Sk1kPV5/iD2XR1t+IyZ7R4R+E0dvNuJ+s0w1N8N8Ekx5R3KB5bNuRwUlNbRnR/fanvewR/fXU/pUNkfX9ke1Nm2AcA3NR2TgvQdSNgsnDExgNpwrqQtuR0wi0UqkRyJVgvEURy1/c8gaRkR/BkvaRgAmKgdeRhQnTkzBQjYDXE1iQDl3/UiVR6l+nyBzNvV+sb1tNtx+4rO0PyVq0kuMRzF3PA1tNsYCpP+uRzKBrCLyQsl/2hlqR7p+","i":"AAABAAIAAQADAAQABQAGAAcAAAAIAAkACgALAAwADQAJAA4AAwAPABAAEQAGAAUAEgATABQACQANAAAABwAGABAAEwAVAAAACwAWAAwAFwASABQAGAANAA4ADQAYABMAAAACAAgAAwAZABoADwAHABAAFwAUABsAAQAEABEAHAAbABYAAQARAAIADQATAAAABwAOAAUABwAYAA4ACwAcABYAAwAaAAoAEwAYABQAEwADABUAAgARAAUAFgAUAA8AFAAHAA8AEgAXABkAAwARAAQABgADABAAEgAZAAMAEgADABMAAQAAAAMACgAMAAMAGwAUABYAEQADAAYAGAAHABQADAAWAA8AAwAMAA8AAwAAABUAHQAeAB8AIAAhACIAIwAkACUAJgAnACgAKQAqACsALAAtAC4ALwAwADEAMAAhACAAMgAzACgANAApACsANQAtACwAKQAfACUANgAxADcAHQAfACkAHQApADQAOAA5ADoAOwA5ADYAHgAdADQAJQAqACkAMwAgADwAPQA+AD8AHwBAACMAQQBCAEMAMAAmACEAQABEAEUANwAxACAAKwBGAC4ANQBHAEgAOQA4ADYAKAA8ACAANgAvADEAJgAoACIAJQAkACoASQAwAC8ARQBDAEYAKgBGACsALAAuAEIANQBIAC0ARwArAC4ASgBEAEAAQgAuAEMALgBGAEMASABHAC0AIgAoACAAIAAxADAANQAeACsASgA+AEQAIQAmACIAOwA2ADcANgA4AEkAPQBBAEMARwA1ACsAJgAwAEkAQQA9AEIANgBJAC8AKAAzADwAPQAsAEIAOwA3ACAAPgA9AEMAPgBDAEUARAA+AEUAQABFAEYAHwAjACUAJABAAEYAMgA5ACAAPwAeADUAJwAmADoALQBHAC4AOAA6AEkAJABGACoAMwAyACAANAArAB4AOQA7ACAAPQA1ACwAOgAmAEkAPwA1AD0AIwBAACQASwBMAE0ATgBPAFAAUQBSAFMAUgBRAFQAVABVAFYAVwBYAFkAWgBbAFwAXQBeAF8AWQBgAGEAYgBjAGQAWgBlAGYAZwBoAGkAUABPAGoAawBMAGYAbABtAG4AbwBuAHAAcQByAG8AcABzAHQAWABXAHUAdgB3AG0ASwB4AGAAeABNAHkAegBfAFUAewBSAFYAdAB8AH0AewB+AH8ATwBiAGoAgABsAIEATgBZAE8AeQBRAHgAdwBaAGAAXgBoAGcAaACCAGkAZQBsAIMAfwCCAFMAagBiAE0AWwBaAGYAXgBTAGgAhABpAIUAhgBxAG8AWAB1AF8AhQBvAHAAUwBdAHUAhABeAGcATQBiAGQAewB/AFMAhwBuAIgAfgBWAHwAgwB/AH4AggBoAFMAWgBsAGUASwBbAEwAgQBsAG4AUgBUAFYAXgBdAFMAbQBZAE4AfABVAH0AYAB4AFEAbgBtAE4AiQBtAE4AZQBrAGYAfQBwAHQAhQBwAH0AigCGAG8AiABrAHwAdQBgAFMAXwCFAH0AfACLAFUAhABnAGkAWwBmAEwAfAB0AIcAhwB0AHMAcABuAIcATgBQAGoAcQCGAIoAiABMAGsAiABuAE4ATQBMAIgAcACHAHMAXwBeAIQAdgBsAFoAWQBtAHcAjABhAGAAhQBfAIQAjABgAFcAfwBxAIoAYgBZAGMAWQB6AGQAYABRAFMAVAB6AFUAeQBNAGQAWgBcAEsAgQBuAI0AigBvAIUAXwB9AFUAYABaAEsAVgCLAHwAdgBtAGwAiAB8AIcAYQCMAFkAiwBWAFUAjgByAH8AZABUAHkAZAB6AFQAXwB6AFkAWwBLAFwAjABXAFkAVwBgAHUAfgB7AFYAawCDAHwAagBNAIgAWQBkAGMAWgB3AHYAYABZAHcAdQBdAF8AiQBOAG0AbwCNAG4AjQCOAIAAcgCNAG8AbAB/AIMAVABRAHkAjgB/AIAAgACBAI0ATQB4AEsAfwByAHEAUgB7AFMAjgCNAHIAZQCDAGsAaQB/AIoAaQCKAIUAWABfAFkAfwBsAIAATgBqAIgATwBZAGIAggB/AGkAgwB+AHwA","c":"YlFCY1JDaVNDUj4xalVGW0U3cV1MbVdFc15NYEo6aVlLZVFBZ1REcl1KZFBAbFdFWEY6cVpGXlBDa1pLblxNZ1JCYE1AYUw6X0o7ZlRGbFhHa1hIbFdGZVNEYk09a1ZGcl9OalVEaVRDdWNScF1MbFlIZ1ZIbFlHXU5Bd2JPbVxNa1hId2NRY1FDa1dFbFpLZVRGbFdFX1BCYVFEaFlKd2JOTj4yXk9Bbl1OblxMYVNGZFFBY1RGYEw/Tj8yX0s5YFVKZVFAaVZGaFNCYlFCaFhIcVxLdGVWZFVHcFxKa1dFYVBAXlFGYlBCYVRHd2FOVkxCdGFQbF1Ob15OXE5Cc19NZlhKdGRWcV1MZ1REeWdWbltKY1BCaVpLU0Y6b1lHaVhJc19OdGBPYU49ZFNFalZDdF5LZVZJalZFbVhHX0w8eWRSdF1Kb1tKblpIb1pJb1xLXE5CaFdIdF9MZ1JAalRBcVxKc11Kc19NdmFNU0ExdmBNaVZFel9Lc1xIeGBMcFpHYEs6cV9RY1JDc19PdV9KX0w/ZFRIbVdEaVZGe2NNbFhIaVVEY1JGcFtLgGlWfWROZ1VHdl9LeWdZcWBTYE9BeWRTfmhWbFZEfWVRZ1JDYlBDfmhXYU9CfWZTcl1JZVNGc19QYU9AWUc6ZlBAcWBTbFhJd2JRdl1Kb1hFcVtHcl1NW0k8fWhZblhFYlFDemNPbFtPgmpWgWpYfmhYb1tLfGZUd2BLdWFSfWZUX09DfGRReGVXfGdVfmZUbFhJeWNQfGZTaFRCcVhDWUg8Z1ZKe2VUXEo7eGVWdV5JdmFPdWFSeGFQeWNQfGZUcl5OdWFSXkw8Z1A9eGFQe2FNcF1QXUk5cVtIa1RDbllIgmxZYU4+c19Qc1tKdmNTgGdUcV9RcF5RfGdWeGJOXEg4b1tJbFpLbVZDc19MdV9Oc1tHfWZTZU4+cFxNfGZUdF5JZFFBaVVDdF5Nc11LcV5PbldDaVRCc15Pel9MUz8ybVdDaldIb1pLcFtIaFZIVEU7fGZVc2JUa1ZE"},
+  bucket: {"src":"cleaning_bucket_utilityBlueAged_a01","name":"藍色水桶","kg":3.17,"mu":0.4,"e":0.4,"size":[0.3974,0.4175,0.3716],"half":0.208732,"p":"lmx2eB/wM2zuepYHC2Xxfe7ZuFd2eMK9Duh2eBuUSacof8m977DzekKxKg8of9xsFjrxfQBbiUF2eAxYOmB2eKI0ipF2eKwHVrcofxJTxpUof9keKlwofz/Ekm7zes//DDsofyGjLA92eLWSfP//f5aSQR7/fwKXt9Eof5ib1ZMof2ToNdLuevRir8oof4FgoPcof7NtgkEofwJYrlcof9VBtmYof08msZ8yf44rwS1jis63+lXQizUZ/R7Qi0ZUhdgLjn2q5aljis//dbvekNZDcl/ekKwG2FcElHXXfD7ekBq3LQ3ekJagYuTekICjRsUElAyyDKvekLTRhp/ekKwGWaXekG4h3d3ekPJZWAbekMVfADQElIdRf1oElMEhqkkYjSPQpOYYjTSrPzapiwI/7vhSj2hbYKdSj64ZuV0kks//NFUkkqrYtEYkkhnCaiAkkoOnjQxSj+qkOt5KlaSm2rwkki29Z6MkksfrbK9KlUMzU9IkkoVSthNKlc5cbjIkkhZPrEtKldc4jXHTb4bt9WeVdKXtPmbRdx7p23kScL8E6nZ9d+Pzr3BcdFMQSmhGdF8QZnCBdy0W428HcKcXApeVdKXtko6Bd3HpJYaCd/sEa43Tb4btbpUwbNDtM4qNdM//ApeVdPkRa43TbxgSYpCKdzIXchJ2i5RGakJ2i5wdkSt9jns8di4PkE3hjxMPkIPLVvxDirbDDRVDiv43WxtTkBMw6jZTkKIFjfwPkL83HNxDin8w0OhTkOXM3slDin7kvQ1fkKzaRCdfkM//qg9fkCckbe1fkEEjptlfkBoMb8hTkBf3MfNfkPnZJNtfkKHvRS83ir3KfP92i4y2d0Q3ilPtAO03ispEaco3ipgv07d2iwoPl8M3iurYFvTckQIBdvv6kVT19AL6kX4Kvwn6kT77PhFvg+f3IfSqhcEizu+ahSn+cvxvg5zsDvRvg4kPuPS9g6/eHweqhcAj/wiqhVLcLSSqheP9Chyqhe4W692qhcEO7uKqhbDoHUnmjS/EwxzmjbSltl3mjef15EXmjTU/qvDmjWRd3MPmjXBJ7qjmjVgmQqHmjef1y8fmjSizw268hi/uEO4AiM5tG9e8hqGWTCK8hqmU0Te8hj2e3mO8hvYyTy28hrxmQ728hvVaSJG8hjwXSJG8hmPouKwAiEq18lu4h6K8smgBgPfQBG0BgGYjElUBgN9MdwW4h/FxNtYBgFRrop+4hw4+5p4BgBXBT7y4h1mjgBEBgA+OIbnIjNvwf8EVkBEoUNjIjCI8yUXyi2v4rDI8kbrlXjX8kVERhxb8kZEzMeA8kf4vEcj8kZcLuMPtixvzCtk8kR7VAQfIjEe4nS/IjFzK/OjRkdjgfQHRkZXZjRrRkb7klyHRkTARcQfRkUAlo+rRkekfv9vRkYcNxj3IjMYjVBYVkBxGTMbyi0PW/uQVkM66wAlMk0UHxAJMk47zLfRMk5IFFRDRhkEEfvjRhoIPU+7RhrUA7gPRhjbvmhKfhl/iiSKfhvj9xBqfhuYV0fufhrgi2uqfhjUcxN5jhZQINuCfhuDvhQlYj1egJk1Yj2LHTV5Yj8rwuD9YjyZHfP9Yj89fNMtYj1JQWaxYj88vL6RYjyXiJbhYj5O/6SeVigSl1lKVivA1D9eVigSlbwu4hyWOXnC4h+/trl2lifw8XzO4h6Rlj7e4h6BYmo64h7ARSqGliaPCy7sBgPtcvI0BgNMR5dsBgEeS","i":"AAABAAIAAAACAAMABAAFAAYABwAIAAkACQAIAAoACwAMAA0ACgABAAAAAAADAA4AAAAOAA8AAwAQAA4AEQASABMAEQAEABIABAAUABIABAAGABQABgAFABQACwANABUAFgAXAAwAFgAYABcABwAJABkACQAKABoACQAaABkAGQAaABsACgAbABoACgAPABsAEwAQABEADgAbAA8AHAAVAA0ADAAcAA0ABwAXABgAHAAMABcACgAAAA8AHQAeAB8AIAAdAB8AIQAgAB8AIgAhAB8AIwACAAEAJAACACMAJAADAAIAJQADACQAJQAQAAMAJgAQACUAJgARABAAJwARACYAJwAEABEAKAAEACcAKAAFAAQAKQAFACgAKQAVAAUAKgAVACkAKgALABUAKwALACoAKwAMAAsAIgAMACsALAAWACIALAAYABYALQAYACwALQAHABgALgAHAC0ALgAIAAcALgAKAAgALwAKAC4ALwABAAoAIwABAC8AMAAxADIAMwAxADQAMgAxADMANQAbAA4ANgA1AA4ANwA2AA4ANwAOABAANwAQABMAOAA3ABMAOAATABIAOQA4ABIAOgA5ABIAOgASABQAOwA6ABQAOwAUAAUAPAA7AAUAPAAFABUAPAAVABwANAA8ABwAPQA0ABwAPQAcABcAPgA9ABcAMwA+ABcAMwAXAAcAPwAzAAcAPwAHABkAQAA/ABkAQQBAABkAQQAZABsANQBBABsAMgA2ADAAMAA2ADcAMAA3ADgAMAA4ADkAMAA5ADEAMQA5ADoAMQA6ADsAMQA7ADwAMQA8ADQANAA9ADMAPQA+ADMAMwA/ADIAMgA/AEAAMgBAAEEAMgBBADUAMgA1ADYAIwAeACQAJAAeAB0AJAAdACUAJQAdACYAJgAdACAAJgAgACcAJwAgACgAKAAgACkAKQAgACEAKQAhACoAKgAhACIAKwAqACIAIgAfACwALAAfAC0ALgAtAB8AHwAeAC4ALgAeAC8ALwAeACMADAAiABYAQgBDAEQAQwBCAEUARQBCAEYARgBCAEQARwBIAEMAQwBFAEcASQBHAEoASQBIAEcARQBKAEcASQBKAEUASQBGAEQASQBEAEgARgBJAEUARABDAEgASwBMAE0ATABLAE4ASwBPAE4AUABOAEsATQBRAEsATgBSAE0ATwBLAE4AUwBSAFEAUQBNAFMAUQBSAFAAUABSAE4ASwBRAFAATQBSAFMATgBNAEwAVABVAFYAVwBYAFkAWgBbAFwAWgBdAFsAXgBdAFoAWQBfAGAAWQBYAF8AVwBhAFgAVwBiAGEAXABiAFcAXABjAGIAWwBjAFwAXQBjAFsAXQBkAGMAXgBkAF0AXgBlAGQAZgBlAF4AXwBnAGgAXwBoAGYAWABhAF8AXwBhAGcAaQBZAGoAaQBXAFkAawBXAGkAawBcAFcAVQBcAGsAVQBaAFwAVABaAFUAbABaAFQAbABeAFoAbQBeAGwAbQBmAF4AbgBmAG0AbwBgAG4AagBZAGAAagBgAG8AZgBuAGAAYABfAGYAaABlAGYAcABxAHIAcQBzAHIAcwBxAHQAcwB0AHUAdQByAHMAcQBwAHYAdABxAHcAeAByAHUAeABwAHIAdgBwAHgAdwBxAHYAeQB0AHcAegB1AHQAYQB5AGcAYQB7AHkAYQB8AHsAYgB8AGEAYgB9AHwAYwB9AGIAYwB6AH0AZAB1AGMAYwB1AHoAZAB+AHUAZQB+AGQAaAB+AGUAaAB/AH4AZwB/AGgAZwB5AH8AfQB6AHQAfgB4AHUAfgB2AHgAeQB2AH4AeQB3AHYAewB0AHkAewB8AHQAfAB9AHQAeQB+AH8AgABpAGoAgABqAIEAgABrAGkAggBrAIAAggBVAGsAgwBVAIIAgwBWAFUAhABUAIMAgwBUAFYAhABsAFQAhQBsAIQAhQBtAGwAhQBuAG0AhgBuAIUAhwBuAIYAiABvAG4AiABuAIcAiABqAG8AgQBqAIgAiQCDAIIAhACDAIoAgQCIAIsAjACBAIsAjQCBAIwAjQCAAIEAiQCAAI0AiQCCAIAAjgCDAIkAjwCDAI4AjwCKAIMAigCFAIQAkACFAIoAkACGAIUAkQCGAJAAkQCHAIYAkgCHAJEAkgCIAIcAkwCIAJIAiwCIAJMAlACVAI0AlQCJAI0AlgCOAIkAlwCPAI4AjwCYAIoAigCZAJAAmgCRAJAAmwCTAJIAnACLAJMAjACLAJ0AngCfAKAAoQCiAKMAoQCjAKQAoACkAKUAngClAKYApwCeAKYApwCmAKgAqQCnAKgAqgCpAKsAqgCrAKwAqgCsAK0AogCqAK0AowCiAK0AowCtAK4ApACjAK4ApACuAK8ApACvALAApQCkALAApQCwALEApgClALEAqACmALEAqQCoAKsAoQCqAKIAsgChAKQAswCyAKQAoACzAKQAngCgAKUAtACeAKcAtACnAKkAtQC0AKkAngC0ALUAsQCrAKgAtgC3ALgAuQC3ALYAugC2ALgAuwC4ALcAvAC3ALkAuQC2ALoAuwC6ALgAvAC7ALcArQCsAL0ArQC9AL4ArgCtAL4ArgC+AL8ArwCuAL8ArwC/AMAAsACvAMAAsADAAMEAsQCwAMEAsQDBAMIAsQDCAMMAqwCxAMMArACrAMMArADDAL0AvQC8ALkAvgC9ALkAwAC+ALkAwAC5ALoAwgC6ALsAwgDAALoAwwDCALsAwwC7ALwAvQDDALwAvgDAAL8AwQDAAMIAxACpAKoAxQDEAKoAxQCqAKEAxgDFAKEAxgChALIAxwDGALIAxwCyALMAyADHALMAyACzAKAAyQDIAKAAyQCgAJ8AygDJAJ8AywDKAJ8AywCfAJ4AzADLAJ4AzACeALUAxADMALUAxAC1AKkAxQDNAMQAxwDOAMYAzwDMAMQA0ADPAMQA0ADEAM0AlADQAM0AlADNAMUA0QCUAMUA0QDFAMYA0gDRAMYA0gDGAM4A0wDSAM4A0wDOAMcA0wDHAMgAmADTAMgAmADIAMkA1ACYAMkA1ADJAMoAmgDUAMoA1QCaAMoA1QDKAMsA1gDVAMsA1gDLAMwA1gDMAM8AnADWAM8A0ACcAM8AjQDQAJQA0QDSAJYAlwCWANIAmQCYANQAkgDVANYAnQCNAIwAlgCJAJUAlwCOAJYAmACPAJcAmQCKAJgA1wCQAJkA1wCaAJAA2ACRAJoA2ACSAJEAnACTAJsA2QCLAJwAnQCLANkAjQCdANAAlQCUANEAlgCVANEAlwDSANMAmACXANMA1wCZANQA1wDUAJoA2ACaANUAkgDYANUAmwCSANYAmwDWAJwA2QCcANAAnQDZANAA","c":"L0ddMkhcPlZvOElYM0lbPlVuQ0lPNElcNkhZL0leMElfM0haL0heMkldMElfLkheMUleMElfN0lYMUhcL0heNlBqLkdeMEldLkheSVFcSmSHSmOGQ1x7RVx4PkpVR2CCUWWBTFxzRWGHRWOMN1FrR2eSN09oRWaRNFBqRFFhNlFsTl1zO1VvSWB9NlBlQmWRQVdxSmSHN1NwRWaRPFZwO1ZxT1FVRVpxSGGDP1dwT2B3R2iSPFVuRGWRRFlxRV+CSV57RFdxSWaOOFFqOFBoRmaRSVt0NlBqT1VhOFJrNlFtTE5ROVJrSGiTOFJrQmWQSGOKPFZwPFVvR2eSPldxOVRwUVdiPFRvT2B3PFZwO1RsRGaSPFZwQVx+SGWLSGiRQl+CPVd2RGSMRmSLRGGIQ11/S2iPR2eRdoSXb4GYRmaQQGCIQ1+FRGONPlp8RmWMQF6BOlh5RWOIS2aJRmOGQ119RmCBQ1+BS2iPQVt5RWGERmKFP1t9RmaQRmOIR2eSS05TTFBXSlRhTFBVUFVfUVZgS1dqT1VeSk9XTFtwUlxsSUxPTFRgSElJUWF5Sk1QUFpqT1RdUFVfTlBVUFpqTU9SUFptTVJcT1FXU1dfSldoS1ViQ2KLQ1p7Rl18RVl1Q1l5Rlx8Q1t8Q1p5Rl18RFl3Q1dyRVl0RFt6Rl1+Q1x8Q1dzRFl4RVhzQ1dzQll4QVh3SmeNSWKFRmSLRV1/SGKGR2CATGiPSWWKSWKFUWuPSGKFRmSLSWeNT2eIUGmMSGSIRFp2Q1dyP1BlQFBlP0xdQlNrQU9iQExdQ1d0RVt4QE1fR1dtQVNsUWyRTmiLRllxVWeCSV98VGmIS2B+UWeHTmF9R1x4S2B+TmF+Slt0Slx2SFx4S114VmeBSmWJRl6AS2eNWW2HTWmOTmuRTWSDaHaITGF9RWCCO1h2RmB/Plt9QV19PFd2PVZ1O1d2Plh3S2F+QVt6SWF+SmKAQl19QVx9QF6ERl58Q1+BOVV0TGaGS2SBQWCFRGOLQ2GJRmSJSGeQQ2KJRWOLQ2GKR2aMQ2KLRGKJRWSOQ2OLQmKMRGKJSGSHQmKLRWGHRlt4Q1x/Qll5Q1t8SmGCRlx5Q2CHQlp6RF2AQ1x+RGSMRmCERV1+Ql2BRF2ARGCHQ1p4RFt5Q1x/SWGBR15/Q16BSmGCT2iLTWeLUmyQUWqNSWOGS2ODRl19SGKEQll3RWKJRF2AQ2KKQ1+FRl5+QmKMS2SHRWSMQ2OMTWSEQVRvPkpZP0xdPklYQFBmQVJpQ1VvQVJqR1p0S2B8Wm2JSl99SmB+SVx2UGN/U2R7Sl98S198Qld0WGuGUmiHTmWFRFt6VmR2TmB4R19/RV+ARV+Cc3mBRl19SmSISWGCQlp5QFt7Plx+QVx9PFp8QVp7O1d2P1p6SGOEQVt8Ql6BRF58RmGEQ15/QVt9QFx8Q1t6PVh4PVh5Q2GISWSES2aLRGONRGOMRGSORmSJRGOLRmWOQmOORmSNQl+HQmKNRGSOR2OKRGSNRmKJRmaPRWOKRmOLRmWMRGOLRGWQRWSNRWCERGCGQ12BQlp6UWN9TF98RWCERVdzUWN+VWZ/TGF+Slx3VGV+Qll5RVp4Rlp3Qld2Qlh1VWZ/RFl3RVp4TGB8Qll5Sl98T2F7Qlp7RVp4Rlp3Qll6Qll4Qlt8UWN/"},
+  oranges: {"src":"misc_box_oranges_a01","name":"水果紙箱","kg":0.49,"mu":0.7,"e":0.4,"size":[0.3267,0.2164,0.5086],"half":0.254294,"p":"b/H1ySaIDrCxyaaDdegNynyAuOGfyf+yqhr5yUCBa7YbzTOE/Ofx+jeBXrZGKZeEua/rK5KE664N/iqEjbBELTebN7D8/Aee3a9m1azmp68+KoyccrTWF8bHerTDzKbHDrab2yfHIrAIyhTlsBdT02CACRIl9X6AphfqK2aBS0rnKJiDJ0tUKZG89kldKW2bZk3AEg3IeLfYyT7uaLD3yfwYrLfWzCwQg6+ZGXYmvK/3+NJhv6/bLPZiw7ZMzat6U94yzPBKabi8zOI4v+h2zW56c+0oKGFzlOAHKFNjJBYnJXJjgcsoK91iauroK8h9RejL/vt5Ze9yBnl9JumG09l9vBaAKGB6MBoKLDt90LNCKTp+KE2I0yY3cU1KEIk23iG+zONClRHmzMp4VyGYyXtLDFGuKs5gOlI2GEoVo1CGKjY1mkrdKD9hFlGb/i5gwDifK2tjnFDqLP1iKk7e+ZRhaQ4ZK+FyAlHc1Uz/CFH+yqOD8FF194yENk1IKah9aRiCysJ9JVEoy6N6ULZ5KZKbx91nJRKbN05n+gacKrU8Kdq2dEp7zot6d0rmIhw3hq8+9kmF4OtG9SKEihdxzD2EBUtJKeNGpeDpy7uyw99/zAdDp0rFzRGEdCKQzAezyenuKjiATbJ81XYWkiKKyZqyqVAVyifl8kvHzL3HKk5W1U0XmEjwzAnvhOq8MqV4LQwINWd4ZEt7zW83j/nu03+ALrNWKdmADbOozZjl1rJv9ak29lDPLC2bFf8MCQGAFxbvBFN8YNyuya1CDPtrNZJ5LFD7yfYY0lHY9xJ7AxSuJaubGCPkJjec5BUpKzCKLLCjyY56FraYyX18f+hE0VWAgg1ZKPlir7aCJ+ZGi7Xk2W04ebYXJj06jk79GrooPxMG9Vp9i1DoLAaElFDhByp6elGE+/9mV/wdBqZ7GOraKLV5hLa9KJ96ygqBBHN6TUq/KJ165SroJhFj6ueuyqZ9Ybb+zBxBxq18GCPw0BOyAriD9EzDGkzZerIn+bKb0BFQ1kp88EwG0FbF3U2mza/k6/yVBiSFuE8PK2jIr7LUKUlip7abKUxjD07H+vuDKxYTNP2DYbNpzbc/2esYK76KJeSNKJSZ6RSHNR96nlDaLBF6kbbpKL7FFLLIKaGbt+9q1Mp7UgFQ1v9/zAPzypB1pkvzyfsRHFEUG5WEJbDoKbU1ClFAGjr2ElF1GDDln7BLKGU+kq9DLEJ6bOtTM06HX00zzexDeO5d9cl6xgrr1WR8oLH6GCAC4PhAMxOEKAl2NvSEKK8zKshHabF+GX7YAbJ3+GV6oOoZNB+E6/9e17N8fE0jzqC8QE7g+m56NrB5J67MlO9yNpB5","i":"AAABAAIAAwAAAAQABQAGAAcACAAJAAoACwAMAA0ADgAPABAAEQAMAAEABAASABMAFAATABUAFgAXABgAGQAaABsAHAAdAB4AHwAgACEAIAAfACIAIwAkACUAJgAnACQAKAApACoAKwAnACwALQAqACcALgAvABgAMAAxADIAMwA0ADUANgA3ADMANgA4ADkAOgA2ADkAOwArACwAPAA9AD4APwBAAEEAQgAHAEMAPgBEADwAEAAHAEUAEAAPAAUALgBGAEcAAQAMAEgAEwBJAEoASwBHADYATABNACIATgBKAE8ABQACAAYACAAKAFAAPQAEABMADABRABwAUgBTADAAUQAdABwANwA0ADMAFQBOAFQAVQAuABgATwBWAFQAQAAyAEEAJwBXAFgATwBZAFYASQACAFoAAQBbAFAAAgBMAAAATAAiAE8ANwA8ADQAUQBcAA4AUQAOAF0APABEAF4AXwAUABMATgAVABMALABgAD8AGgADAGEAJwAsAGIAQQBjAGQAZQBmAGcAMAAyACAAAwAEAFIATwAiADAABwAGAFAAUQBoAB0AaQBoACAAAQBQAGoAawAjADsAWgATABIABAA9AFIAZAA8ADcAaAAaAGEAAgBJAAYAbABtAG4AGAAvAG8ATAACAA8AMQBwAEYAFABmAHEASgBOABMAcgBzADkAdAB1ACsAKAB2AHUAUgA9AFMAJwB0AGAAAwBSADAATwBUAE4APQATAHEARgB3ACsARgArAHgAVAAYABcAHwB2ACgAKwAlAHkAaQAgAHoAGgBdAG0AGgBRAF0AIQB7AB8AfAAMABwATQBMACEAFAB9ABMAZwBmABQATABPAEoAfgA8AF4AKQB0ACcAJwBgACwAMgBAACAAaABhACAADAALAH8ADgAQAEUAcACAAD8AgABAAD8AYQADACAABQAPAAIAVQCBAIIAaQAqAC0AFABQAIMAAABMAEoASABbAAEARgB4AEcAIAADADAAegAgAEAAFQBUABcAMABTADIAAwABAAAAdAArAHcAMgAxAFkAgQBVABgAJwBYACwAfgBeAIQADAARAFwAhQAeAIYAdQAjACcAPQBxAIcAFABQAIgAiQAaAG0AbwAvADUAOwAlACsAWQBGAC4ABgBfAIMAXAAPAA4AigBQAIsAWACMACwAGwAaACEAGAB+AIQAGwBMABkAigCLAGUAYABwAD8AOQA/AI0APACCAFMAIQAgAE0ARQANAI4AQgCPAEUAIQCJAG0ASAAMAH8AWgASAEkADAB8AA0AZgBeAHEAKgCQAJEATAAbACEAegBAAJIAkwBWAGMAagAGABMAZQBDAIoAagBQAAYAIAAiAE0AlABeAEQAbgBdAJUAFACDAH0AMgBTAJMAHwAoACIAVABWAIIAUwCCAFYAGQAPAFwADgBFAI4ALwBHADUAVwBiAFgAHwBtAGwAHwBsAHYAfgCWAJcAIgCQACoAZQCKAGcAHACYAJUAmQAeAB0AmgBQABQAIwAlADsATwAwAFkAeQA2AHgAUwA9ADwAJAAjAGsAlABxAF4AWQAuAJsAWQBjAFYAlgA8AJcAnABwAJ0AXQAOAJ4AOAA/ADkAJgAtACcAcABgAHcANAA8AJYAigBlAGcAhwBxAJQAGABvAJYAJAAnACMAnwCgAIgAEAAFAAcAHgCZAC0ADwAZAEwAQwBQAIoAcgA5AI0AGgAZAAMAVACBABgAZQBnABUAUAAKAEMAdgAkACMAagATAFoAUQAMAFwAGgBoAFEAOAB5AD8AdgCGACQAUAAUAF8ACQAIAFsAmAAeAKEAMgCTAGMAMgBjAEEAKgCAAJwAKAAqAJwAMAAiADEASQASAEoADgCiAJ4AnwAUAIgAHQBoAKMAOwAsAHkAPAB+AJcAnwCaABQAEQABAAMARQAHAEIACQBbAEgAoQCFAGwAZQAVAGYAcAB3AEYAKgApACcAYgAsAIwAIgCcAJAAUACkAJ8AeQAsAD8AHAAeAJgAowBpAC0AbgChAGwAkQClAJ0ABgBQAF8AXAARABkAVACCAKYAdgAjAHUAZgAXAF4AOgCnAGQAnACAAHAAqACiAA4ApQCcAJ0AdQB0ACkAZgAVABcAdgBsAIYAXQAcAJUAZABjAFUAUACfAIgAiwBDAGUAIgCSADEAEwAUAHEAXQCeABwAVQBjAC4AQQByAD8AHgAtACYAMQCSAEAAUACaAKQAKgCRAIAAowCZAB0ApwA6AHMAGQARAAMAZwAUABUAWABiAIwAaQB6ACoAeAArAHkADgCOAKgAfAAcAJ4AVwAnAGIAVwCpAGIAgABwADEAgACdAHAAGACEABYAlgBvADQAdQApACgARwB4ADYACQB/AAoAJQBrAHkAFgCEAF4AWwAIAFAAMAAyAFkAQQCnAHIAoACfAIgAHwB7AG0ABABKABIADQCoAI4AGACWAH4ARACHAJQABgCDAFAAfwAJAEgASwA2ADUAXQBuAG0AewAhAG0ADQB8AKIAfwANAI8AFwAWAF4AeQA4ADYAkwBTAFYAeQBrADsAgwBfAH0AfQBfABMABgBJABMARwBLADUATQBhACAANABvADUAQwCLAFAAVACmAIEACgB/AI8ABAAAAEoAmQCjAC0AfACeAKIAAgBqAFoANgA6ADcAIgAoAJwApwBBAGQADQBFAI8APwByAI0ACwANAH8AWQAxAEYAoQAeAIUAhgAeACYAhgAmACQAWQCbAGMANQA2ADMAYwCbAC4ApwBzAHIAOgA5AHMAkQCdAIAACgCPAEIAAgABAGoAVQCCADwAYQBNACAAkAClAJEAQwAHAFAAPgCHAEQAhQCGAGwAOgBkADcAdAB3AGAAGgCJACEAqAANAKIAIgB6AJIApgCCAIEAaABpAKMApQCQAJwAegAiACoAqQBXAGIApACaAJ8AQACAADEAmAChAJUAlQChAG4AVQA8AGQAJABrACUAPQCHAD4ALgBHAC8ACgBCAEMAKwB1ACcA","c":"ya2HxranuJ+J6ejm1smgnYFpxpVn0H9UwqiRsItsr5V95uPfuqaTsZiFx7Gd3N7Yv6eR1svA2tfRuJl9s5uF0MW6xrWmqox0y72vup6CxKZ/nYhwropq3buBqoRllXNWrYhnwbmFs5J3tZBxr5B4q41xvoJMytPbp4pmsqulwrGiyLWV18u/sYhbq4ZntZmCuKSSv6WMu6SRvJt3uqSExbanqIRm5+TNq4Zmpox4vbOs2Mq9qZR608O108vE5OHdzLyM1cvBtpqC0se7q4Vnroprwo9UvKycwp9q2dDH2pZ0wLCgv7B4yb2ywpdvupNyu5t/vqqYqINdvLu8rX5c5+Xir4tswqeQwLChybSizsK4qo1zwayOs45utZRop4JksZduv5+BwLGkp4htr5B1iG5X3dzIuZ2IxKuV29HGxa+c39nTzr2uxrKgzLut2NbTn5RsrYdpzruVz7Z4yr6yuKORr45zn4Z8vKKMwKuZtph8r5F1uJ6HzMC0qYNmtJuGva2dtJd8xK6bpYt32MzA1Ma5lnVasJB1spFzq4x0z7+wnoNrvpyAw6mTl3tjwqCDo39h28/Dxq2Xm4Bozb2ut6CM3NbN3dTL3tbNsI52pINmuJd6qYhumYBqxrV/wZ2D3tbOwMTEsJBzspJ5qpB4r5R939XF29XOzriauJ6J4t/ZoYNpvaWP0ca8m4BvpYVoooNroYdzsIxsq4purYpqsYReqYNkt5Z9rI9z39bOzbuq5uTg1sq/ybaksJB2s45uxI9j2NDG4t/ZwLu1p4ds0MWxybqttI9uyrinl6zBsJF00NXP39bOrY91wKCGxa+b2dDFpX9g08a5r5V/0cGy5ePfyL6zpohvxKiPprXEvJp+1Mm/poVouZBsp5iLvpx+xK+buJ+Iz76sw7Kkyr+0wJ2EuaCKr5J5uph8vZp83dfP2tfR2M/Fv6SNtZh9uKmbrYpusZZ+qIltr5R9vpt7t6iYzbyurYlt49/as6ig4+Db1babpYVqr41x39nSspZ7mXxis45utZV6up2F0ce9rotus5V8x7KgsIxsr45ywrGhwJVo6ejlwqSKnoRsyLOhybSgpn1gspmDzr6wspV9up6Ft5d56OfktpmBwLGjv6SMsJR8zoNatpBwrIxyv6CGzr2tvZt+tJZ706+MxK6byK2WrIpssIxv6ujmro9zsZF43tnTpYVorpB32dDFimxQr4VptpR4upl929fP18u/vp6DpYVrrIlqkHRb0cGyqpB7qopxq411nH9n5eHbtJV6spd+oodur41wlX1owqKIzLuru7KqsJeArpeDw7SkvJp9n4VptZ6Js5V8tJyHtJN2s5uFr5N7qo1zvaOKuZyCqIlvl35psZB1n3xf183ExLOjqY1zu5l9zKBQqoZplX1osI9wrZB2s5iEspF1up6IwqGBm4Rx1Mi8qItxpIVqvJ6FqoZpsY5wvZt+xa+ar5J7wauXsJR7uphnupyCsZaBspJ3t5Z6tJd9"},
+  rice: {"src":"grocery_rice_packaged_b01","name":"一袋米","kg":5.0,"mu":0.4,"e":0.4,"size":[0.2395,0.5913,0.4426],"half":0.295656,"p":"8QsWdPHiHQt3arDxtgj6bf3ZJsxZ35rnkdKMnMsgI86M77UQR/a/gPRWWv0OgAJfz/yqj2RVufB1mEpRav/VlzBVPucug8K5CupTgD64NuQMgrXHmgmDZCADxRzNYacK+w9+ZWjwqBOch81M3xB3gPdKbCIqipo8Yw+ccDLxdhCflQyyhQH5l1atoQD3r+6xhuKCUSs8u9pUP3Ipn+asRZA3hdOLM4YIj9NlL7oN9tQUMBfz4dUdKjL3OR7PxHu/VwGh0qyz5huM+Y7DjemAJ1K7WPUX9Ka1j+eX9jG7afoUy1ROpu6prjNNwBLdqvRNGfUtP15LPOZ+SDI+cfMhilGwRgBoja2rl/Zxh5moPuBeTH7Kgt4/Qv3KVdlhOzbt+/YBgHEgheNQgZQvfwupbfPndwUXccbJTf0TamTRDyIjQBTWIyJ+Mm/Yng7MUcLCh9mCHubOOuinNia9ddrpMX3Vud/KORTQjx/Ugkc0XR//Hrs4KCUd/lE1ICyyFMQfUQYjcvPF+AjFcvbVXSCCTrTouyGcSuATeyTnS1LgpA2Fb0n8FwFBbKILa+hqgoxDrenZjOJLTPOOWXQxB9xfObwHo/DikEauFveXVG+8Ze1iSde41OmqUIO4+RhNmP22uxRmiwq0bgVHeM0vwwDObh0fmQHwcs4zEgA1dAAZZwJudZ8Piwr3XkDE/A/JRnNCcv+KNM5LIw1pPBpG0Bu2WEPP6xcpY1XEexWSgD/COf4PgDOg9AVmfWa4fwVReljE/Ahneo/ElvNOgO2qDvW0X3qyGQWDdV6tq+KTOXY3wAFnbPceFhLVaQo/xt9rwDRAz/7laoQK5QCRaPXuUehe/oZC0AB8/xlMaPRL/3dJhhnHlR9MISm4PkXyNQWxcqe99y8Ro2whFzJRp9IL2jOp1CIF0S+E1xUlCdJ3Ipv3sgYLc72nif6FQwO2fBTJX3dNIgf7XqZJ5RHwWe5LiNJdmZPWpthmixbeN9vDiZsWeR0oStnZJvSrWPpD0/xSaAFaWCienDnLYSOFiqHdL9FM5oPTKN/NxwnBVt/AouW7UA3dMle8U/8ZPR64JeOLhmU+XBwQqYxHFxKF/JFHv/9xpmBTUdbMrM81wu7eiiFNnAr/abrvmxohQrQ3ku8yRGW+VA3/Us9EdvjqQBu2iiYxNxIUqCfvLb7/kibeNb77vf4qegZMOf9UcaBR1v5ic61ZkzGD5LzpXQSLa7ED+fRKZ2kTIg4gZlW1rACsb9M8fP9lJjm3s+CLlAK86PQ0nQiut+l8phe0igdcc/u3f/3Qe81fpv7ScMlfPgEXdvw7qQeEeD3UigtUkaasYujCLFdAJik3CgXb2/FNWmH+2xm/W5bjfivdm73VL/oYlVSrrS3MGuv2HvZj0rS0uAFicGJDwShs4OPOL9RaHj7c7wv8zoRMHfJmSpRIqBX/X4I9+fYBgKzKax+ARl06ESVrQo8veQbhhAum7+RQlKlItgFShdhagQQbSVJIBxVRhA63XAf/f02oyv4EgA3tNfwoeJRd","i":"AAABAAIAAwAEAAUABgAHAAgACQAIAAoACwAMAA0ADgAPABAAEQASABMAFAABAAAAFQAWABcAGAAZABoAGwAcABkAHQAeABwAHwAgACEAIgAjACQAJQAmACcAGgAoACkAKgArACwALQAuAC8AMAAGADEABgAwAAcAMgAzADQANQA2ADcAIgAkADgAOQA6ADsAEwASADwAPQA+AD8AAgBAAEEAQgBDAEQARQBGAAEAMQBHAEgASQBKABsAKwALAEsAOQAiADoATABNAE4AAQBGABAATwBQABUAUQBSAFMAVABGAFUAVgBMAE4AHQAbAEoAVwBYAFkARABaAFsAXAA8AF0AXgBfAGAADABhAF0AYgAtAGMAGQBkACgAZQBmAA4AJQBnACYALgA6AB0ARQBoAFUAMgA0AGkAagBrAGwAJwAKAG0AbgBEAEMAYwBvAF4AcABxAHIAcwATAHAAdAAFAGQAVABlAEYAdQBiAGMATAB2AE0AdwB4AHkAIAAVABcABQB0AAMAbwA0ADMAegB7AHwAWgBEAH0AfgB4AH8AgACBAFAAdQBOAGIAggCDAIQAhQCGAHYABAAxAIcAOQA7AC4AiAA+AIkAYABAAF4AfwB4AHcAAgBBAAAARABuADUAJgAJAIoAZACLAGcASACMAAkAMgBpAI0AWQCOAFcATQCPAE4AdwB5AJAAWQA+AD0AkQA5AI8AkgCTAJQAVgB2AEwAkQCPAE0AJgCKACcAlQCWAJcAcgBxAJgAAABBAEAAHwBPABUAaACZAJoAmwBOAHUAUgCaAJwAjAAGAAgAFACNAEUAjQBpAJkAhgCdADkAhACeAHoAFwCfAKAAfQA1ADcAHwAVACAAoQB1AF4AMAAMAF0AJwCKAAoAogCjAJUAWQA9AI4ANwB2AFYAXgBvAF8AZwCLACYAUQCkAGUAOwA6AC4AGgAZACgAYAAzAKUApgBQACsAMQAGAEcAbwAvADQALgAdAC8AWQCJAD4ApwBYACgANgCoAIUAqAAhAIUARgAOABAAYwAvAG8ARwCMAEgANAAvAKkAoQBbAHUADwCqAFsAcQCBAKsAWABsAGsAMQBIAIcANwA2AIUApQAzADIAZAAFAIsAowAYAH8ArAArAEsArQA/AHIApgCsABYAJACuAIMAYwAtAC8AWABrAFkAmQBpAJoApACvAGUAsACrAIAAoACEAK4AFwCgAK4ABQAEAIsAOgA4ALEAlwAbABgAawCyAIkALABdAGEAeAApALMAFwAWAJ8AdwC0AGYAIAAjACIACwArACoAhQCdAIYAiwAJACYAOQCdACIAhgA5AJEAcQCrAJgALgCPADkAaQCpAJoAiABzAD4AEgBdADwAQAChAF4AsgBrACUAlQCvAKQAXQC1ADAAWABqAGwARwAGAIwAoACfAJ4ASwANAJ4AdwC2ALcAkAC2AHcAVgB9ADcAIwAgAK4AEwA8AHEAUAC4ACsArwBmAGUAqwCBAIAAegB8AAQAVQBoAFQAtgBXAI4AoQAPAFsAkwCtAG4AjwAtAE4AsAAfACEAUgBRAFQABAB8ADEAKQAoALMAQwCUAG4AggCEAAMApwBqAFgAiwCHALkAnACWAJUAmACrALAAfwB3AKMAqACwACEAtACSAEMAGwAZABgAlQBTAJwAbgCoADYApwBkAGoAIAAXAK4ApQAyAAAAdQBbAJsAEgC6AAcAeQB4ALsASQCWAJwAPgBzAD8AUQBTAJUAgABQAE8AtwA/AK0AdgCGAJEAaQA0AKkAgQBcALwAgQC8AFAAFgCsAJ8AsQB0AB4AIgA4ADoAhACgAJ4AXgB1AL0AHAB0ABkARQCZAGgAvgASAAcAZQAOAEYAigAJAAoAXwAzAGAAsgCIAIkAowCiAL8AvAC4AFAAUgCcAFMAEgC+AF0AogCVAL8AbQARABMAtwCOAD8AOAAkAIIAHAAeAHQAdwC3ALQAAwB6AAQAuwBXAJAAuwBYAFcAXwBvADMATQB2AJEAXQC4ALwAMQAMADAAPQA/AI4AiwC5AAkAvQBjAF4ADwC0AEMAQgBEAKoArQCYAKgAtwCSALQAeQC7AJAAaACaAFIAlQCjAK8AggADALEAYgBOAC0AugAIAAcAAABAAGAAcAATAHEADQAMAHwAawCJAFkADgBmAA8AsgAlACcAvgC1AF0AKwC4AF0APwBwAHIAcwBwAD8ACAARAG0AngCfAEsALwBKAKkApgArAKwArABLAJ8AcwCIABMAqgBDAEIALABhAAsAvQB1AGMAPABcAIEAZgC0AA8AJACDAIIAWgB9AFYArwCjAGYAGwAdABwAqgBEAFsAtgCOALcAbgCtAKgAlQCXAL8AmgCpAEkAmACwAKgAQwCSAJQAsQADAHQALwAdAEoADwBDAKoAFQBQAKYACAC6ABEAiABtABMAGAAaACkAiAAnAG0AMAC1AL4AsABPAB8AuQCHAEgAAwCEAHoAOACCALEAegANAHsAUQBlAFQASwALAA0ASQAbAJcAEAAPAKEAsACAAE8ArQByAJgAswC7AHgAAgAQAEAAlwCjAL8AAAAyAI0AZABnAGoAAABgAKUAOgCxAB4AGAApAH4AWgCbAFsAnQAgACIAZACnACgAkABXALYAlQCkAFEAVABoAFIAZwAlAGsAngANAHoARQCNAJkAcQA8AIEANQB9AEQAIwCuACQAjwAuAC0AjAAIAAkAMAC+AAcAlACTAG4AFQCmABYASAAJALkAtwCtAJIAlgBJAJcAZAAZAHQANgA1AG4AowB3AGYACwBhAAwAVQBGAEUALAArAF0ARQABABQAAQAQAAIAIQAgAIUAlwAYAKMAfgApAHgAHQA6AB4AFAAAAI0AsgAnAIgAagBnAGsAkgCtAJMArgCEAIMAWgBWAJsANwCFAHYAugASABEAmwBWAE4ABACHAIsAswBYALsAbQAKAAgAfAAMADEAqQBKAEkAhQAgAJ0AKABYALMAXABdALwAewANAHwAGAB+AH8AQAAQAKEAnACaAEkAKgAsAAsA","c":"oVM839i/IklBnmhTIklB4NnAIklBm0Yw4NnA39i/qrCchpWD2cWZ39i/4drB39i/IklB39i/IklBIklBwbym39i/4NnA3de+REg828ehoVM8sLWgm0YwIklBx8awIklB39nA4NnAoIh0p4Vwm0Ywm0Yw4drBgJB/4NnA4drBIklBm0YwIklB39i/4NnA4NnA4drBw8Osm0Yw39i/4NnA4drB39i/m0Ywzsu04NnAw8Otm0Yw4NnA4NnA4NnA39i/wLug4NnAs7Kd39i/4NnAzK+W4drB4NnA4NnAiXxq39i/n6KLm0Yw3te+m0Yw39i/4NnA4drBWkc5yKaO4drB4drB39i/4Na74NnA4drB4NnA4NnA4NnAm0YwycGgm0Yw4drBqrCc4NnA0s+3IklBm0YwqbCb39i/4drB39i/4NnA4NnAnV5IIklB39i/m0Yw4NnA4NnAm0Yw4NnAm0Yw2tS74NnAm0YwIklBIklBysix3Na9ysOo4NnA39S3cXpZ3dK54NnAIklBxsWv39i/4NnA4NnA39i/IklB4NnAm0Yw39i/4NnASEg7w6x/jkYx4NnA39i/4NnA4NnAm0Yw4NnA4drB4NnA1tG5h5WE4NnA4NnAIklB4NnA39i/4NnA39i/IklB4NnA4NnA4drB39i/4NnA4NnA4NnAzsqwIklBoVM84NnAm0YwIklB4NnAIklB4NnAeEY039i/39i/4NnA39i/0rujIklB4NnA39i/4NnAm0Yw4drB4NnA39e94NnA1bh7m0Ywq4Vv4NnA2cuz39i/4NnA1cOroVM93tGw4NnAqp5r39i/xcWum0Yw39W64NnA4drBm0Yw4NnAIklB4NnA3te+upptm0Yw1cOq4Na74NnA4NnAIklBN0g9npmGhJOCdId439i/m0YwZHttoVM9IklBuLql39i/m0Yw39i+m0YwIklBm0YwIklBm0YwmFtG4Ni+4NnAXnZp4NnA39e+4NnA39i/m0Yw39i/IklBIklB39a74NnAm0YwjpuJ4NnAfYx24NnA4NnAxcWuoVM84NnA4NnAIklBm0Yw39i/IklB4Ni/4drB39i/IklBIklBtLOVnqGEVUc5pqiU39i/SEg7o31o4NnAurymIklBoVM9JkhA39i/4NnA4NnAxMStoqqW4NnA4NnA39W5m0Yw4NnAnZVkz7adzsuz2dO7jpqJjkYxIklB39i/4NnA4NnAIklB4NnAfEY04drByMawqIl0m0YwIklB2dO739i/4NnAjIpd4NnApqiUm0Ywm0Yw4NnAm0YwdYh439i/4NnA4NnA4NnA4NnAm0Ywp2BJ39i/qYp0m0Ywuq+Z4drB4drB39i/Wkc5IklB39i/gGtanXBb39i+4NnAcIR10cCb4NnAIklBm0YwIklBm0YwqrCcxsWr4drB39i/WXJlm0Yw4NnA4NnA4Ne839i/39i/4NnAIklB4NnA4NnA4NnAlFtHIklBxcSu4NnA4NnAIklBREg84NnA4NnA4NnAIklB"},
+  kaoliang: {"src":"grocery_kaoliang_bottled_a01","name":"高粱酒","kg":1.49,"mu":0.4,"e":0.05,"size":[0.0718,0.3,0.0726],"half":0.150012,"p":"/vTud776V/26ZD7zbf/ud9vzEwvud7371gu8ZF77UwvudyED6gSxb/H0MQXyYi30QQwBZ04D5wPudxALH/nud7kJ+gAMZ58M8PdvZuoIIPO/ZEn+GvbLZob3OgnBZHsICPTScBkCGfWnYZ/4pwynYVABkPnPd5n0wAZbfzf16QnPd9r3WPx1eSUM1/fGfCMKzPN1eTsENf9bfyvzlwtxfjz6LgzPd0gDVAnGfMIIfPPPd1D8sgzufi0AMAFbf2EMqPinYYcKxvfufsj1L/S2f6P7TPX/f4sFEh6klAAGYhwrANQLoR4rAF/7yxQnADoXpReklJUTCACmlArhkwuklGXjLworAMjiZByilBP0oxgrAIDtGwApAPYeFgCllOUerOyFEXPo0+62g1jm7+KFEQf3N+KFEbAFauTEgB0IMOq2g3EVX+wwDIIXOhIpFmHpGxnEgEryjAu2g4TjaRkpFiDyTB62g8z8EfeFEebiSw4wDNka1xC2gz8ZSRm2g80Q8BiFEZIQCB6FEcz/uQWFES3i1f+2gy/hX+G2g8z8HvS2gxQcEfeFEbEcrAIpFqgcDw1lGIoYI+aoGgD4FOuoGtQQ6/CoGnnpQgFXK0oOaP5XK07xWgwDKioIrgsELeH3+PhXK6MML/UDKib1bfEDKioExAKFQY0OcPGFQSkE1/hjSOAMwA44P0MB5vyFQQvxKgxjSI73ewXcYTv1rwkrZmMGSAorZjT6PPpSZz4K3PWgYSL5+wArZpoL+wBSZwH0OvkrZu/1d/QrZj0DJwrhcwMFSvVkfGD8PgNlfD/1RPTjdcn/Af5bdk70IAqcdoL6YgrJfBn+4ARlfKYJFgUOeBYKVPllfMEIkvrudCYKpALEgFAct+4XgPDq/BXEgPoRUBYBgFP7CgS6hQ3+qv8aEYUbYPsQhIYb7fIZDN0YXxoQhO4IIBsaEYcE2xrxguH7bvMQhJbmoQQQhCPk0fsaEVnklQuggrQXMg9LFYoVIgBhGSTnkAQaEYLkDxYaEWAQBe2ggv7st+8aEUfpVwthGfPpQPSpKir8GeQaEdX/IRhhGQIE1BYZDIzv/BNhGY7xZvjqKGn1b+ZLFe4HwwdLFT4ZGPhhGTwX/wd4J9r0ShsaEc/7TAipKngI8fRhGabpQ/SSSoADpfPqKLMD5+xLFZwSlPl4J/AL9gupKvL/GfwBTRoLbguSSjT8Kvw6SAj0KgU5X3X46Ac5X+gDDOQQhJX73+sQhKMTxhYQhJfvy/UvhtcJGgJ6iBkB","i":"AAABAAIAAwAEAAUABgAHAAMABAAIAAUABQAIAAkACgALAAwAAwACAAYADQAOAAAAAgABAAYACQAPAAsACQALAAoACgAMAA0ACgANABAAAAAKABAAAAAQAA0ADQARAA4ADgARAAEABAASAA8AEwAUABUAFgAXABgAGQAUABMAGgAVABQAEwAVAAEAFQAbAAQAHAAWAAsAFgAYAAwAGAAdAA0AHgAfABwAAgADAAoAAwAFAAoABQAJAAoAAgAKAAAADAANACAABwASAAQADwAgAAsAIAANAAwADQAOABEADwALACAAHQAOAA0AEwAOAB0AEwABAA4AFQAHAAEAFQAEAAcAGwAIAAQAHAAIABsAHAALAAgAFgAMAAsAGAANAAwADgABAAAACwAgAAwADgABABEACwAMACAACAAPAAkAAQAHAAYAAwAHAAQAHQAhABMAHgAUACIAIwAfACIAGQAhACIAFAAZACIAHwAeACIAGwAeABwAFgAfABcAGAAjACIAGAAiAB0AGgAeABsAFwAfACMAGAAXACMAFAAeABoAIgAhAB0AHwAWABwAGQATACEAFQAaABsAEgAHAAQAEgAEAA8ACwAPAAgAJAAlACYAJwAoACUAKQAqACsAKgAsAC0AJwAuACgALQAqACsALAAtACYAJAAmACwAKAAkACUALwAoAC4ALwAuACgALAAmACQAJgAlACQAJQAkACgALgAnACgAKgAtACsALAAmAC0AJQAoACcAKwAqACkALAAqAC0AMAAxADIAMwA0ADUAMwA1ADYANwA4ADkAOgA7ADgAPAAxADAAPQA+AD8APQA/AEAAQQA7ADoAQgBDADwAMgAxAEQANgA1AEUAMwBEADQARgBFAD4ARgA+AD0AQQA/ADsAOgA4ADcARgA9AEcAPQBAAEgAMAAyAEkAMwA2AEoAPAAwAEsAMABJAEsAMgAzAEkANgBGAEoARwA9AEwAQgA8AE0AQABBAE4AQQA6AE8AOgA3AE8ANwBNAE8ANwBCAE0AMwBKAEkASgBGAFAARgBHAFAATgBBAE8APABLAE0AUABHAEwASABOAEwATQBLAFEASwBJAFEASQBKAFIASgBQAFIAUwBMAE4AUgBQAFQAUABMAFUATABTAFUATgBPAFYATQBRAFcATwBYAFYAVABQAFUAUQBSAFQATwBNAFgATQBXAFkAWABNAFkATgBWAFoAVgBYAFsAVABVAFwAWgBWAFsAVwBRAF0AUQBUAF0AWABZAFsAVwBdAFkAVQBTAFwAXABTAF4AXQBUAFwAWwBZAF8AXwBZAGAAYABZAF0AYQBdAFwAYABdAGEAPQBIAEwASABAAE4ASQBSAFEAUwBOAF4AXgBOAFoAWgBbAGIAYwBkAGUAZABmAGUAZABnAGYAaABiAGcAaQBqAGIAaQBrAGoAawBsAGoAWwBnAGIAaABnAGQAaQBiAGgAYwBlAGsAawBlAGwAYABlAGYAXgBiAGoAZQBhAGwAPgBFAG0AMQBDAG4ANABEAG4AbQBFADQAOwA/AG8AQwA5ADgAbgBDADgARQA1ADQAPwA+AG8AbwA+AG0AOwBvADgARAAxAG4AOABvAHAAbwBtAHAANABuAHEAbQA0AHEAOABwAHEAbgA4AHEAcABtAHEAXABeAGwAXwBgAGYAXgBaAGIAYQBcAGwAWwBfAGYAWwBmAGcAYABhAGUAXgBqAGwAcgBzAHQAdQB2AHcAeAB5AHoAewB8AHUAfQB6AH4AdQB/AHYAgAB4AIEAfgCCAH0AgwCEAIEAhQB2AH8AfgCGAIcAiACDAIEAgwCJAIQAigByAIsAjACCAIcAhwCNAIUAfACOAH8AiACBAI8AjQB2AIUAkACRAIMAjgCFAH8AjAB9AIIAjwCBAHoAjwB6AH0AkQCSAIkAkwCOAIsAhgCNAIcAfgCHAIIAkQCJAIMAcgB0AIsAiwB0AJIAiwCOAIoAfACKAI4AhQCOAJQAiAB9AIwAjwB9AIgAkwCLAJIAjACHAJQAkwCSAJEAkQCVAJMAjgCTAJUAlACWAIwAlwCIAIwAkACDAIgAkACVAJEAmACXAIwAjgCZAJQAlgCUAJkAmQCOAJUAkACIAJcAhACaAIAAhACAAIEAjQB3AHYAmgCJAJsAdQB8AH8AeAB6AIEAdABzAJsAcwByAIoAcwCKAHsAnAB3AI0AnACNAIYAhQCUAIcAmgCEAIkAdACbAJIAmACMAJYAnACGAH4AnAB+AHkAkgCbAIkAegB5AH4AewCKAHwAZABjAJcAaQCZAJUAYwCQAJcAawCVAJAAYwBrAJAAaABkAJgAaQBoAJYAaQCWAJkAZACXAJgAaACYAJYAawBpAJUAeQCAAJwAdQB3AHsAewCaAJsAeACAAHkAewCbAHMAmgB7AJ0AewB3AJ4AnACAAJ4AmgCdAIAAdwCcAJ4AnQB7AJ4AgACdAJ4ANwA5AEIAQgA5AEMARgA2AEUAQQBAAD8APABDADEAMgBEADMA","c":"aldNcl5QhnVodWFSaldNfWJSfW1kfGdVj3treVxPaldMmYp+j31so5iSfWhWiHdof2pXjnddloNvi3VbuaaNpYtoj4J6c19RfGdUcl5QalhOp41pkIJ7ta2ol4RwyMK/t6qbz8S1iXJbt6qbiHdoiXJbdGBRalhNf2dVknprq5ODdWFSb15PfWBRhGtWhnVodV9Re2ZUf2pXe2ZUdmJSkH5tkH1siXRbxbagpYtnp41pqY5qvaqQm4NjnIJiqI1pi3dcp4xopIlmpYpnqY5qoYhmm4FioYhlhHBZz8S1jnddcl9RvrmyvLy8vby7vLy8srGura2subWvwMC+wL++tbKttbKtwMC+vrmywL++srGura2subWvvLy8vby7vLy819TQzMrJzcvGxcPAwL++ysfBv769vr28ysnGvry2zMrGzcrFzMrIubezwL+9xsTCw8LC7+7u7+/v7+/v8O/v7u7u7u7u7u7u7u7u7uzs7evq7+7u7u3t7u7u7u7u7u3t7uzs7e3t7+7u7u3t7u3t7u7u7u7u7u7u7u7u7evr7+/v7e3t7Ozs7Ozs7+/v7Ovr7Ozs7e3t7Ozs6urq7u7t7u7u7+7u7u3t7Ozs7e3t49/a7+7u7+7u7Ozs7+7t7Ozs5ODa7u3tdWFS7e3tyL6yt6+ppJmS7+/v7+7u7e3t7u3t7Ozsh3Fa6+vrj4F6dWFSdGBRfWhVo5SDiHJac2BSwbeto5mT3NrXiHdpfG1jdllOmYp/7ezs7u7u7u7t7e3t7u7t7+7u7e3t7u7u7u7u6+vr7Ozs7u7t6+vr6+vr7u7u7Ozs7e3t7e3t6+vrimpWnIR8i25Yh2xXfG1kfW1kjoF5dVxPwr+5w8G/xMC6srGv6+XkwcC+ycbB7+/v7+7t8O/v7+7u7+/u7erq7evq7+7u7u3s7+/v7+/v7uzs7e3t7+3t7+7u8O/v7u3s7u3t7uzr7+/v7+3t7u3s8O/v7+7u7evr7+/v7+7u7uzs7u3t7+/u7+7u7+7u7u7t7+7u7+7u7+7t7+/v7+7u7+/u7+7u7+7t7u7t7+/vzMrG19XRrKqn09DLw8PDxcO+zcrFu7m3ubi3wcC+uLi27+3t1NPPxcK+7+/uvb28xsTCzMvJuri0w8PDrKCVraGX7e3tyr+ymot/ycTBiHdqv7atyMPA0svEkn9s7+/v7Ozs8PDw8PDw7u3t7e3t8fHx7u7u8PDw8PDw8PDw7u7uw8G9vLu4xcK+y8nFxMC619TQ"},
+  slipper: {"src":"misc_slipper_blueLeft_a01","name":"藍白拖","kg":1.24,"mu":0.8,"e":0.8,"size":[0.2629,0.0677,0.1038],"half":0.131463,"p":"NC2vGZbzsjvzEpT02jluE4XwJDaYFakR5z1IEioawTrDEwsNfyJW+GnQs+nB9tHRtRrl7YTaxS8oGe788zf6FV8BfDMSGIoJSSuxGw8RdjOK8JAoZS+L31AiXTaX4e4iKhy78yEp7N3m7m4RfheL7uAcjztA+IHSNldB+23kPV3r777gJEHTDw352zarE+/ppjENDikn+1ce74srdVXo7jIlreFS7i3axzwN7XPZ61kr7tXl9eVI9okeEjR69w8ufSlNCt4rnBqOHoAfYg4/E2cqNVSv+0YrlzmgCjbcXkhQDgMGhE/SCDz0NQH4BtLOni6YB9vWcFGICU8jPTUv4QzdJjrL3+7S3jq4EysFNCLxIAICkxkuGvLkbVvu6wbh+xgQ4MMXlRhs4UwjmliM38zoRleK36LdstpL4MsOb+E/4KMZrhft3znS9RQo4ffdRmGd313iEPlk8FvYNg+d4aobduVd4QbibeD64bvas0//32cpYjp336woolRL4RwhJlzb37QnJ95O4dnh5cyE7t0d9+K47tMeL9xx7jgUlBqT7uTaTgqC7oLOVTuE7vnND9ua7i7SjvqE7pnPfcQB7fPSZ1l07pnhEUms7rnPQHPF7n7ox8KA7iHU6hOv7nUgFRKm7rMmNTOx7uYuyVfF7KwpiWqu7qMtOX2f7ncayX8X7doGCDub7lTWMTRa7kUoj5yS7inU/p+U7nIdO4Ns7pLnH4iF7u0Stl+w7sfXob6a7uEdNcLg7JodsS2w7oYtht/27IfcE1WP7oMyu2fT7PLc8lnf7Kjly3/f7GsRvlgA7YUoglzP7MwxxEnT7NDPNTve7FjcOzLU7MIu+DjL4wsrIEHc4J/WS0CW31IxtjXf7JAoxRcC7bMg+TAB7YLNdzMv4d3VWUUb4R7Pnxu/7NrYSfrc7KLP1QqP357ORxy5363NCBYR4ZzeZ/m538XPJuXZ7AbcOd/P3+4MLd1Z43fgC+Qg42EPiuGB48nWTsbm7JcdK97R7DkRv8jW7AHT6AUC7ecjskqy3w/QD5DZ7B8ZGqqu3wQeaLAV4fUdk3XV7PMlM3bQ3xMlbR9E4EnXmyPf4CMrSRwa41sg8yeP34LNBV0m4DYnhlWA330gq8qP30vUqtYc4XjSDc2O36gdvrvV4MAdJqSK38AdJzvK45fWUxMJ4ccWsWcC4MomjvWM3+sgrO+n3y4g1jub4wfTcIV+30QPAYAg4GL0OJGD38P9tzlA4/zf9C6R3+stXN7K33wetK2x3xXTMpZ+3wUIBZCP3/kYzNgP47cRyNKN38gdlIdp7CPgUoAC7W/ycJPU7L3W1FN93xj9fmCK35rnXGmU31veV6YP3530ogyv32Ul1GUW4O39oFSF39Lo+1x936LWRlqC32AH4lWG31wygwgB4YgFixIq4egmOE8z4O0m1p0P4MrfqJmy3+3U/38v4McJhYzc31bbCeKm37TR+ehk46rcNS/J4yYnpoLU7AkKEwGP3+8i0i2M333NblXR4jbgOL/J4CvTwXey3yjvivOj33rQWzfW4wkfcf0U4az6","i":"AAABAAIAAwAEAAUABgAHAAgACQAKAAEABQALAAwADQAOAA8AEAARABIAEwAUABUACwAKAAkAAgAWABcAGAAEAAwAGQANABoACAAbAAcAFQAcAB0AEAAeABEAGQANAB8AFQAcABMAIAAhACIAGQAjAB8AJAAAABcAFgAlACYAFAAkACYAJwAkACgAKQAlAAQAIAAYACEAFAAkABMAHwAjABgAIwApABgABwAnAAYAHAAqACsALAAEABYABgAIAAcAIQAYAAwADAAtACEACQAMAAsAIgAeABAAAAAuAC0AHQAVAC8AGAAgABAAMAASADEAMgAdADMAJwAoAAYAEwAkABQAIAAiABAAKQAEABgAEQA0ADUAJgAtACQAJgAXABYAMgAVAB0AJgAkABcAEQAeABAADgANAA8ANgAIADcAEQA1ADQAAAAtAAkAJAAuACcAKgAcACsAJQAWAAQAMgAzADgAJQAYACEALgAkACcAHAAVABMADAADAAUAKAAnAAYALAALAAUAFwAAAAIABwA5AAgAMQASADoAOwAbADwAPQAZABoAHwAYACMALQAuACQADAAEAAMAHwANABkAPgAPAA4AIQAmACUAPwA9AEAAGAAQACIAMwAyADgAGQA9AD8ACAA2ADcAJgAkABQAAAAkAC4AMwAdAC8AAQAWAAIALwAVADIABwAGACcAGgAZAD8ADQAZABoAGwAIADkAAQAsABYAOQAHABsAMwAvADIAJwAoACQAPABBADsAGgA/AD0AEgARABAAHAAVAB0ACgAsAAEAOgASADAAHwAjABkALAAKAAsAGwA7ADwAPQA/AEAABAAsAAUAKQAjABgAGAAiACEADgAPAD4AIQAtACYAEwAVABQAMQA6ADAAPAA7AEEAGAAlACkALQAMAAkAIgAQAB4AQgBDAEQARQBGAEcASABJAEoASwBMAE0ATgBIAEoATwBQAEUAUQBSAFMAVABNAFUARwBWAEUATwBHAEUAUwBSAFQASwBWAEwAUgBXAEsAWABZAE4AWgBYAFsASQBQAEYASwBTAFwAVwBSAFEAXQBZAF4AWQBKAF4ASABCAEQASQBDAFAATABWAFcARQBQAE8ARwBfAFcAVQBTAFQASwBSAFMAQwBCAF4AWABaAFkATgBZAF0AYABIAEQAYABJAEYAYABKAEkASgBgAF4ARABJAGAATwBFAFcAWgBbAFkAXgBgAEQAUgBMAFcASgBYAE4ATgBdAEIASABOAEIAWwBKAFkASQBIAGAAXABTAE0AUQBhAFIAUwBVAE0ASwBMAFIARgBQAEUAWwBYAEoATQBMAFwAUABPAF8AYABGAEUARABDAEkAVgBHAEwARwBXAFYAXgBEAEMASwBNAFQASwBUAFIAVwBRAFIARQBWAFcAUQBPAFcARwBPAF8ARgBFAEcAVwBWAEsAYABFAFAARABgAFAAQgBdAF4AXABMAEsAQwBEAFAAXwBPAFEAVwBfAFEAUwBhAFEATwBQAF8ARwBWAEwAYQBTAFIAYgBjAGQAZQBmAGQAZwBjAGIAYwBoAGQAaQBmAGUAaABjAGcAagBrAGwAbQBpAGQAaABuAGQAbwBoAGcAcABxAGsAbgBpAG0AbQBkAG4AaABvAG4AcgBuAG8AcwByAG8AdAB1AHYAcwB0AHcAcwB4AG4AeQB6AHsAegB8AHgAfQBuAH4AfQB+AHgAfwB4AHMAgABpAG4AcQCBAGwAggCDAIQAZACFAIYAhwCIAIkAeAB+AG4AhwB1AIoAiwBlAIwAhwCKAIgAaQBlAGQAjQB/AI4AjwB9AJAAggCRAIMAcABrAJIAfQCEAJAAkwCHAIkAdgByAIcAjACUAIsAlQCAAJYAcACXAGsAmACZAJoAaABrAJsAaQCcAGwAnQB7AJYAgwCeAIQAcwB1AHQAlwBwAGsAmACfAKAAoQCdAKIAoQB7AJ0AoQB+AHsAowCkAKUApgCnAKgAnwCpAJEAqgB0AHYAqwCmAKgAbABrAHEApgCBAKwApwCtAKgAoACfAJEArgCrAJQAfQCAAG4ArwCLAJQAjACuAJQAsAB0AKoAsQCTAIkAbgCTAIkAsgCuAIwAmgCpAJ8AsgBsAKYAqQCDAJEAswC0AJ4AcwBuAHIAlACrALUArwBmAGwAsQCJAIgAtgC0ALMAtwC4AHwAggB9AH8AsgBlAIsAuQBqAJwAugCkAJkAZwBiAIEAjwCQAI0AsAC7AHQAiAC8AJwAegB8ALgAeAB8AHoAbACyAK8AbwBxALwAmACCALoAjABlALIAYwC9AK0AqgC7ALAAqgCTALEAhAC+AJAAvABxAHAAYgC/AKgAwAC4ALcAfAB6ALcAwQC5AJsAsgCmAK4AjwCOAKIAewB+AKEAZACGALUAkgBoAJsAngC+AIQApQC6AIIApAC6AKUAagBtAMEAYwCnAL0AvgCNAJAAoACCAJgAegC4AHsAswCeAKkAkwBuAIkAlAC1AIYAdgB1AIcAYwCtAKcApQB/AJ4ArwCyAIsAnABqAGwAhwByAHYAYgBkALUAqgB2AJMAvQCBAK0ArgCmAKsAZgCFAGQAfwB9AHgAmgC2AKkAqQC2ALMAegCiAI4AugCZAJgAwQBtALkApgCsAKcAmQCjALYAsQC7AKoAegCOALcArAC9AKcAlgB3AJUAcQBnAIEAlgDAAHcApQCCAH8AgAB9AKIAhgCFAK8AjgBzALcAtQCrAL8AcACcALwAwgB3AHQAawBoAJIAawBqAMEAuQBwAJsAcACSAJsAbwBnAHEAtgClALQApQCeALQAmQCkAKMAYgCtAIEAZgBpAGwAgwCpAJ4AgQC9AKwAmACaAJ8AkwB2AIcAqAC/AKsAmQC2AJoAjwCNAI4AeQChAHoAogB9AI8AewChAHkAgAC7ALEAuADAAJYAagC5AG0AwABzAHcAnQCAAKIAowClALYAwgCVAHcAggCEAH0AwgB0ALsAqACtAGIAawDBAJsAtQC/AGIAuwCAAJUAngB/AL4AbwB1AHMAfwBzAI4AbwCKAHUAiACKALwArwCUAIYAkQCCAKAAbwC8AIoAcAC5AJwAgACdAJYAtwBzAMAAbACBAKYAegChAKIAaQCAAIgAlQDCALsArwCFAGYAaQCIAJwAiACAALEAvgB/AI0AuACWAHsACQABAAAA","c":"SmWRVmqOWWiHS2SPRGGSbG90Ym6GTGCJUWWNSWaTSmGNXmmAUWODcnuKUWOIWWmLXmiDR1+NSmGMR1yJUGSNRl6MR16KRl2KQVyOUGGGR2CNQ1uLR1+MbXBxRmKRWWiHPVmNTmONUGWNR1+NRl+MZ29/UWqTb3FxbGpnRF2MUGGGQ16OPVqOaGtvSmKPSV6KcXBxPFmNUWOIbG90cXJyaGtvVGaOQ1uKbXBxVGmQWWuOR1+NQ1uKXmiDQ2CRRF2MR2KSTmaQYmt/bG1scXJzbW1rR2CNSmCMRWKRWWmLbHF+UmWLZmt2Q16OWWuObG1ucXJyRl6MQFuNa2trR2OScm9rR1+Mbm5uXmmAb3J6TGSQW2Z8a2tqR16KdHBqa29yYm6GcnuKSWSRbW9wSmGMT2aQcXJzZmt2TmSMQ1uLSF+LbHF+UGOKTGCJbm5ydHBqRlyIS2GNR1+Nm6Cipqehx8CvkJSXwL2wtri1pKWhvrqst7ixxsa+vLutgYGGuLmyr7Gsu7y1vr62ury5jY2Mw8G0rrCrw8S8ury3tbeztri1srKrvbmtycrCzM7GlZiWvL64xMa+oaKhxcO5sLKutLaxsLGqq6ymrrCrxMW+v7uou723uLq0lJeUs7SwwcK6qKaewcG4tri0xcO4lpiWs7e2uby4cHB2trq5qqicoKWot7mxwcK6ubmyjY2MwcC2vL20trevpqeht7ixx8nBuLu5wsK3u7u0oKKjyMrCxMa+qqqduby4qqicsa2fwcK6urqzpaeivr63j5CMZGyAdYGUqaihtbaulZWPd3l9q6+spqafsrOtwcK6oaKebnyUd4OaxMW+e4KQbnFyc3Fxw8S9p6egoqOdhY2ca3yaY3aTe36GxsfAeIikam5xfImgoKGdb36XeYGQbnyUcG1qdYGXfIWXcnFudoCVZXyeamprZnSObG9zb3+bdHmCen+Kc4GZamprbnWGcXN5cW5rbG9wtbWuc3qId32LeoedbXmPfomaaneOcoCYcXuPaHmVv8G5eX+LbHqSe4KPdnFqcXFwcnmJc36Rdn+Sho2adnyJw8O6aHKJaXuZdnyIc3mGbG9yiYuLbXBzc25pdH6Pg4yYgYqacYKcgoaMbnBxbnFyeIGTbH6ZeYWYbW9vbWtnd3mAbnmQhISHeX+Lc4CYfYeYb29tf4SOcHmMb32TbG9wbnuTbW5ufoWTrq+qubmva29ydHJthYyacX2TcnR7fYOQcXFwaXmVdnqDbG9xgo2cbXSCeX+JcnFuh5Gcen+JcHaGb3aFsrKqqaqmcHaFb3yTeHZ3cX6UbG9xb32Wc32RdISedHV4Z2puhI+idIObiJSou724foqccHySdICVaHubdoOXeYOTanB3goaOfICKb29ud4GQbX6bcoGbdX+ScH6WX3WYfIKObnWGbXeKdXmBbn+aaniRfYaWd3h9e4SWcHJzaX6ff4iZcG9tcYKea36cZ3mXgo2fbHqOeYSXdYKZhYiPcX2Uan6dcH2Ug4+hd4WccICdfYmdeX6KcH+YeIOYe36DZXubdYSffYmdeXyEkJmkfIOQcYGZfYuhbX+dcH6Wdnd9RWCQ"},
+  thermos: {"src":"dishware_thermos_taiwaneseOld_a01","name":"熱水瓶","kg":0.54,"mu":0.4,"e":0.4,"size":[0.1417,0.4285,0.1539],"half":0.21423,"p":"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","i":"AAABAAIAAAACAAMABAAFAAYABAAHAAUACAAJAAMABAAGAAoACgAGAAkABwALAAwABwAMAAUACAAKAAkADQADAAIADgANAAIACwAOAAIACwACAAwADQAIAAMAAwAPAAAABQAMAAEABQABABAABQAQABEABgAFABEACQARAAMAAwARAA8ADAACAAEACQAGABEAEgATABQAEgAVABYAFwAUABMAGAAVABIAEwASABYAFwATABQAEgAUABMAGAASABMAFQAYABMAEwAWABUAGQAaABsAHAAbAB0AHgAdAB8AIAAfACEAIgAgACEAIwAkACUAJgAnACgAKQAqACsALAApACsAKAAnACYAJgAnAC0AJgAtACMALQAlACMAJQAkACMAJQAuACQAJAAuACIAIAAuACEALgAgACIAIQAfACAAIAAfAC8ALwAfAB4AHwAdAB4AHQAcAB4AHAAdABsAHAAbABkAGQAbABoAGQAaADAAGgAxADAALAAyACsAKwApACwAKwAqACkAKgAzACkAMwAqACgAMwAoACYAMAAxABoALAArADIAKQAzACoAMwAoACoAMwAmACgAJgAjAC0AJgAtACcAIwAlAC0AJAAuACUAJAAiAC4AIgAhAC4AIAAvAB8ALwAeAB8AHgAcAB0AHAAZABsAGQAwABoANAA1ADYANwA4ADkAOgA7ADwAPQA+AD8AQABBADUAOgBCAEMARABFAEYARQBEAEcASABJAEoASwBKAEwATQBOAE8ATQBPAFAASABRAEkAUgBTAFQAVQBWAFcAWABZAE0AWgBbAFwAXQBeAF8AYABMAEoAVQBhAGIAOgA8AGMAZABlAGYAWwBnAFwAVwBoAGEAaQBcAF0ASQBgAEoAagA1ADQATABrAEsAbABeAF0AYQBoAG0AQgBeAGwAbgBDAGcAbgBnAFsASQBvAGAAcABCAHEAawBgAHIAcwBoAFcAdABDAG4AdQB2AFkAYABrAEwAdwB4ADYAeQB1AHoAVABTAGgAQwBEAGcAZABKAGUAdABqAEMAewB8AH0AVAB+AH8AUwBtAGgARwBsAF0AgABpAF0AfwBSAFQAdACBAGoAggBcAGkAQwBqADoARwBEAGwAgwCEAD8AhQCGAIcAiACJAIoAiwBcAIIAggCMAIsAjQCOAI8AjACOAI0AeACGADYAkACFAIcAQgA6AHEAkQB3ADYAkgA5AJMAPwCEAD0AkwCUAJUAYgCWAFUAXQBGAEcAlQCXAJMAmACZAHwAmgCbAJwAgACdAI4AngCLAJ8AVABCAHAASgCgAEgAmgCcAKEAmACiAJQAjQCPAIwAowCdAJkApAClAKYApwCoAKQAowCOAJ0AagCBADUAfACZAKkAnwBlAJ4AgABdAF8AmQCYAKMANwBlAJ8AUgCqAKsApwBWAFUApACsAFYANQBBAGMAVgCnAKQASACgAK0AngBlAEoAqACnAFUArACkAKYASgBkAKAApQCoAK4AjwCfAIsAZgA3AK8ApQCkAKgAsAA3ADkAsQCyALMAsACSADcAjwCLAIwAXgBCAHMAnQBWAKwAogCYAHwAmACUADkAgACCAGkAPQCEALQANACGADsAlACiALUAOwC2ALcAOQCSALAAtQCXAJUANwCSAK8AuACyALEAggCAAIwAQwBCAEQAnwA4ADcAkAC5ALoAlQCUALUAPAA1AGMAPgCDAD8AOgBjALsASwBaAJ4AbgC8AHQASwCeAL0AvgBjAEEAuwBjAL4AOgC7ALYANQCBAEAAPAA2ADUAvQCeAEoAvwDAAKAAcgC8AGsAvABuAGsAawBuAEsAWwBaAEsAWwBLAG4AgABfAJ0ARgBcAGcAOQA4AJgAlwC1AKIAigDBAMIAgACOAIwAZwBEAEYAcwBXAFYAcwBWAMMAVABoAHMAVABzAEIAvQBKAEsApQB8AKkArACZAJ0AVQBXAGEAVQCWAKgAdwC+AEEAtgC7ALcAPAA7ALcAhgA0ADYAdwBBAEAAuwCRALcAdwBAAHgAxADFAMYAxwDIAMkATwCFAMoATwDKALoAywDMAIcAzQC4AMEAzgDPANAAywC8ANEAigC6AIgAdACHAIEATQBZANIAzQDTALgAWAC6AIoAygCFAJAA1ABkANUAgQB4AEAA0gBZAMYAiQDMAM0AuQDMAIkAUABYAE0AdQBYAIoAzAC5AJAAxgBZANYAewDXAHwAyADYAL8AvwDJAMgAbwDZAMgAzQDBAIkA2ADIANkATgDSAMUAugBYAE8AUABPAFgATwBxAIUAyADHAHIAyAByAGAATwBwAHEAwwBeAHMAVABwAH4AUgDFAKoAhwC8AMsApgClAKkAbwDIAGAAwwBWAJ0AvwDHAMkAhwDMAJAAhwB0ALwAywDQAM0ATgB/AH4AxACqAMUAUgBOAMUAzADLAM0A0ADHANoA0ADaAM4AxADGANsATgBNANIAvgCRALsAkQA2ALcAiQC6ALkAswCyANwAhQBxALYAiAC6AIkAhgCBAIcA3QA9AN4AwQCKAIkAowCPAI4AjwCjAJ8AswDfAN4AYgBhAOAAdQB5AHYA1wDhAN4AeQB9AOIA2wDGAOMAxwC/ANoAwwCdAF8AewB6ANcAegDhANcAewB9AHkAegB1ALEAzgDaAOQA1gDjAMYA1gChAOMA4QB6ALEAPQC4AOQAoADUAOUAPQDkANUA2gC/AOUAdwCRAL4AswDhALEAXwBeAMMAfQClAOIAZgDVAGQAYQBtAOAAdQCKALEAmwClAK4AxQDSAMYA1ADaAOUA1QDkANQA4gCbAJoAeQDiANYArQCgAMAA3wC4AD0AuADOAOQAqgDEAOYArwA+AD0AoADlAL8A1gCaAKEA3gDhALMAsQCKAMIA1wDeALQApQCbAOIA1gDiAJoAZgCvAD0AZgA9ANUA3ACyAN8AoABkANQAgwCSAJcAhACXANcARQBHAEYAogDXAJcAXQBcAEYAwQC4AMIA3wCyALgAPQC0AN4A1wC0AIQAcQA6ALYAPQDdAN8AogB8ANcAgwCXAIQA5wA+AK8A5wCvAJIAgwDnAJIA5wCDAD4AmAA4AJ8AmACfAKMAOQCUAJMAuACxAMIATgBSAH8AfgBPAE4ATwB+AHAA5ADaANQAvAByANEAWQB2AHkAWQB5ANYAxwDRAHIAxwDLANEA0ADLAMcAOwCGALYAkwCXAJIARABCAGwAOgA0ADsAkAC6AMoAswDcAN8A3gDfAN0AOgBqADQAtgCGAIUApgCpAJkAWAB1AFkAeQB6AHsApQB9AHwAPAC3ADYANwBmAGUAXADoAFoAWgDoAOkAngDpAIsA6ABcAIsAzwC4ANMAzgC4AM8A6QCeAFoA2ADAAL8AmQCsAKYAUwDgAG0AlgDqAKgAnACbAK4AqwBTAFIA6gCuAKgA2wDjAKEA5gDEANsAeACBAIYA6ACLAOkAzwDTAM0AzQDQAM8A6wDsAO0A6wDtAO4A7gDtAOsA6wDtAOwA7gDtAO8A7gDvAO0A8ADxAPIA8ADzAPQA9QD2APcA9gD4APkA8gD6APsA/AD9AP4A8gD/APoA8QAAAQEB/AD+AAIBAgEDAQQB/gADAQIB/gD9AAMB8QDwAAUBBgEHAQgB8gAJAQoBBAH0AAsB/QD0AAMB/AD4APYA8wDwAAwB8gANAfAADgH/APIA9AAPARABCwH0APMA9gD1AP0A/AD2AP0ACAERAQoBEgEBARMBFAEQAQ8BFQEOAREBBQEWAfEAEgEJARcBCQHyABcB9wAYAfUAEwEZARIBDQEaAfAA9gAGAfcAAQESARcBGAEZARMBDAHwABoB8gD7AA0BAAHxABYBCgEGAQgB9AAFAfAA9AAEAQMBBwEGAfYABwH2APkADQH7ABoBGwEJARIBGQH3ABsBCgEOAfIAGwESARkBHAH1ABgBFgEQARQBFAEPARwBGAH3ABkB/QAPAfQACgH3AAYBEQEOAQoB/wAOARUB+AD8AB0BHgEfASABIQH/ABUBIgEjAfkA+QAjASQB+AAjASIB+wAlASYBJwH5ACQBKAECASkBBwEqAQgB/AACAR0BKwEhARUBLAEIAS0BIwH4AB0BBwEkASoBLgECAS8BMAEhASsBMQEfATIBEQErATMBNAH7APoAKAEvAQIBEQEzASsBHQECAS4BIgH5APgANQH/ACEBCAEsAREBMgEfAR4BCAEqAS0BLAEtASsBIQEgATUBMAErAS0BNQH6AP8AKwERASwBKQECAQQBNgELAfMAMgHzAAwBMgE2AfMALwEoAQsB+wA0ASUBCwE2AS8BBAELASgBGgEmATEBMQEmAR8B+wAmARoBIAH6ADUBDAEaATIBJQEgAR8BNwElAR8BNwEmASUBAQEXAfIACgEbAfcAFgEFAfQACQEbAQoB/QAcAQ8BEAEWAfQA9QAcAf0AHwEmATcBBwH5ACcBMgEaATEBEQErARUBBAEoASkB+gAgATQBIAElATQBJAEHAScB8QABAfIAOAE5AToBOAE7ATkBOQE8AToBPQE+AT8BQAFBAUIBQwFEAUUBPQFGAT4BRwFBAUABSAFJAUYBSAFGAT0BQwFKAUQBSwFKAUMBPwFBAUcBPwE+AUEBSwFCAUoBSAFEAUkBRQFEAUgBQAFCAUsBTAFNAU4BTwFQAVEBTgFPAVEBUgFTAUwBVAFSAUwBTAFVAVYBVQFMAVMBTgFNAU8BTQFUAU4BTAFUAU0BUQFXAU8BUAFPAVcBUQFNAU4BUQFPAU0BVAFTAVIBWAFZAVoBWgFbAVgBWgFZAVwBXQFeAVABWwFQAVgBWwFdAVABXAFZAV8BWQFgAV8BUQFQAVcBXgFXAVABWgFYAVsBUAFXAV4BXQFQAV4BWgFZAVgBWgFcAV8BWgFfAVkBWwFQAV0BWwFYAVABTgFUAUwBTAFWAVQBVgFTAVQBWQFfAWABVgFVAVMB","c":"+vr6+/z88vTy5e3j7vHt5Ozh9ff14Ozc8fXw6vDo9/j35+7k7PLq9ff14e3e/Pz89vb3+fn69PX19PT19PT1+Pj4+vr6+fn6393b6ejm4N/b4d/Y393b4N/b393b3t3a6ejm4N7cwr6t1c7Bzcm4zcS0vbimxcCvxcOyysa2wsCvxcOy0M2/xcCyzsq7xcCvx8e0wL2qxMGuvrelzcS0wb2s08m7zcm43NLE1c7BycWzwr6tqqSLvrikyMizwsCvysa2yMW1y8u6ysa2vrikyMizyMW1y8u6ysa2xcCy0M2/zsq7x8e0wL2qzsa1wb2s08m73NLEycWzqqSL16OX6YF0v5qH4JKC2NPC8XNs3Lin9WRc3Mu85oN7ysm3xsKy3+3b7mtj6W5e1s7B9Xpw52dX2L6v8Gtl45CK7Hlr73Fm8HRo9GFc3+3b1dnH6pWL3nJj9H5y43Ji8XNm9HRr4ce56Wxm65WP0cS07nps49bM7YmC3qSYx7Wj7mdb4aye4n1v0ryrwbqq63Jn+GtlyYV1zYNu72dbz6GR72NV4peH8GZd5JyQ44Bz9V5Y2K6f1aqb8F9Q7mNY7ImF8m9lzn5t4JqR1N/N7Hxt8GJc8Wtn7mJWzrqq5G5gtqKM42RV5ndkwaqY2LaptKqStYxz1KWS3nVo5m1f7Gdd2HZm17ytzIZy5X9u4G5d6m1k3npsua2W52pb3mxd3aec3m9d3+3b5H9w9GBU4n9v23Vv8GVe2LOh8Ghc8GVa8mpg721j7YJ70rKh5HNo5dnR33Jm515R9F9W82VW7HRr8WBXvZmF1d3Mzben8nZx8mpd9mFX92Nd27an82NY6l9X3ZKI6nRkwJ+P8Xpw+Xdu7H5y2aGW9XN204B2zaGUyo1+6YBz2L6w5nBi8mxj6Id66n907HVr325e4bGk629i9l5Y8F1Q8V9U4sW21NDB18/A0LmpxcKw5p2Svrmoz8a57G5g5nRs6IeDy5WJzaGQ4ZOL26ab5Y+J3YyE9mRe7X165W1f6G9h7mdX1JeL3rmo8YF45Xtx14h96XBj4pKJ62pi8Whd7XVny5OH7HJr3o6B3q6dw8Cw7G9o1NG+4W9i2nFh3dvK4XJt4ce62Y1+3+3b0Xdm4nBgy4p35m5j6JCH74B73Xhs4od8t6WQ7Wll73Jl1cy85HRw5NfP8n1607im9mtd8YB04W9g6mll7Ghe8nBf4H1v5nFl8W1q429i6IKA15eK919Y8G1g13do811Q3dXE8mle9Wph9WNc8GZb7m9lt6mUxcOy6Whb52pb+WRl3YuB1Xdo2nZn4YF04NTL329h6HFn9GJc9WFh521k6Hhr9IeB+m9l6oV+0cCu5nlq4Xhs43Jk7XBivaKO32pe+mJh6m9h64N78Gti+GJh1Xtr4d/P4rCj8nJnqpR+6JOF2nVt8V9g5YNy4nBj1W9f8mdf8WVb73Rn9mxf5o6E7Y2F1ODO+WJe82hh8WVe8mVe8Whd3JKE9m9m7WBTzYVz47qt629l1N/M55WI7X911NbE92Fa8HNr82tj53tw72Na62Zaz8m2xrCg53Fk8mtg2mxd2nJh7IN283Jp8XVs629p0tXD8Whg4n5x72FV72hd8mNZ7H905nJhu6+e3tHGysa4ycSz0JaJ9nFo9G9f6Yl53o2B5JWK2IZ434Fw5It82aecyMSyvbGfsqWOzaSSn5N9upN/r56EuaaSz8m42bKl17mr2eDO1eHO1uHO1uHO1eHO1ODO1ODOzMap19a3w8Cn3OHE3N283ODE4OPEtbKVz8qu2du93ejK3+HCurqizcutz8mt1tu+2tS109Gz1NCx3Na24OLBwL+m1tq+3tm73+XH0tK0ubaUu7yh3ODAuLKVr6qOxMKnr6qL2u7O3eTF2NCys7KTxtO13eTE3dy6yc+v3ePE1NK03uTF3uDB3+HD2uTFtbGT0tW22tW21ufGwsCfyc2uysajuLue0Muv0tC03+HB2N2+19O7v6GJ082z2dW719G20Myzy8au1tG5ysiv29W82dO729e80s+20s211cu0zsauv7ea3dm82dy/y8et0c+22dy/zciw0Muy29O2q6WIurCY1tCz3Nq/vJ6JwaeQ1c+1xcCmw72j0s621M+40Mqwz8+20863zsmwwLqhysyw0Mu1xMCi3tm80s233NK12da+1tK8yMqs2tm8z9Cy1dW5x8muz9Cyycmt0dG32Nm72da/ys6wyMOp2NK53di74t7MzM+xysepv72gz8ys6Obj+fn52tfQ4eLdwrup+vr6tq+a6Obh4+Hfw7ys9fb28/T18PHuubGb3dzWz9Wx1Nq4v7iUzcumz86p2+TA3erH1tOtzNSzzdCqyL6Wwr+ax8Ocxr6Zz8ynxb6Y0NWx0NGr0Mef0MmfxcSdzMaf2uG9xMGcuK2I0NWxuK2I0Mefxb6Y0s6nvrWPxcSd0Mmfx82s1dy42ubC2uG94OPE"},
+};
+/* =========================================================
+   props：街上會動的東西——碰到會滑、會倒、會滾，車子撞到會飛；純粹是場景反應，不跳提示、不算任務
+   外形、摩擦、恢復係數取自 NVIDIA SimReady Assets（CC BY 4.0），已減面並改成單色面；
+   質量先看官方值，官方值明顯不合理或要裝東西的另外標在 kg，來源寫在 src/simready/asset_manifest.json
+   ========================================================= */
+const GRAV = 11;                        // 世界比例約 1 單位＝1.1 公尺，重力換算後略微調高，落地比較俐落
+const PLAYER_KG = 62, KICK_KG = 12;     // 踢到東西時真正出力的只有腿，不是整個人的重量
+const ROLL = { sack: 7, paper: 5, card: 2.6, wood: 2.2, plastic: 2, rubber: 3, glass: 1.5, metal: 1.4 };   // 貼地滾動時的阻力，米袋幾乎不滾、罐子滾最遠
+const PROPS = {}, PR = { list: [], tw: [], grp: 0 };
+
+/* ---------- 解開 SimReady 低面數模型：每面一個顏色，折角以外的地方用平滑法線 ---------- */
+function b64buf(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+function propGeo(P, X, C, crease = 0.72) {   // P 頂點、X 索引、C 每面顏色（0–255）
+  const T = X.length / 3, fn = new Float32Array(T * 3), adj = Array.from({ length: P.length / 3 }, () => []), a = new V3(), b = new V3(), c = new V3();
+  for (let t = 0; t < T; t++) { a.fromArray(P, X[t * 3] * 3); b.fromArray(P, X[t * 3 + 1] * 3).sub(a); c.fromArray(P, X[t * 3 + 2] * 3).sub(a); b.cross(c); b.toArray(fn, t * 3); for (let k = 0; k < 3; k++) adj[X[t * 3 + k]].push(t); }
+  const pos = new Float32Array(T * 9), nor = new Float32Array(T * 9), smo = new Float32Array(T * 9), col = new Float32Array(T * 9), n0 = new V3(), n1 = new V3(), hsl = {}, cc = new THREE.Color();
+  for (let t = 0; t < T; t++) {
+    n0.fromArray(fn, t * 3).normalize(); cc.setRGB(C[t * 3] / 255, C[t * 3 + 1] / 255, C[t * 3 + 2] / 255); cc.getHSL(hsl); cc.setHSL(hsl.h, Math.min(1, hsl.s * 1.25), Math.min(0.94, hsl.l * 1.12 + 0.02));
+    for (let k = 0; k < 3; k++) {
+      const v = X[t * 3 + k], o = t * 9 + k * 3; a.set(0, 0, 0); b.set(0, 0, 0);
+      for (const f of adj[v]) { n1.fromArray(fn, f * 3); b.add(n1); if (n0.dot(c.copy(n1).normalize()) > crease) a.add(n1); }
+      pos.set([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], o); a.normalize().toArray(nor, o); (b.lengthSq() ? b.normalize() : n0).toArray(smo, o); col.set([cc.r, cc.g, cc.b], o);
+    }
+  }
+  const mk = n => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g; };
+  const geo = mk(nor); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); return { geo, line: mk(smo) };
+}
+function srGeo(d, scale) {
+  const q = new Int16Array(b64buf(d.p)), X = new Uint16Array(b64buf(d.i)), C = new Uint8Array(b64buf(d.c)), h = d.half * scale / 32767, P = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) P[i] = q[i] * h;   // 原點在外框中心，當作重心
+  return propGeo(P, X, C);
+}
+function joinGeo(g, gb) {   // 模型裡再放東西（柳丁、青菜），程式產生的部分直接接上去
+  const e = gb.geometry(), out = {};
+  for (const [k, src] of [['geo', g.geo], ['line', g.line]]) { const G = new THREE.BufferGeometry(); for (const n of k === 'geo' ? ['position', 'normal', 'color'] : ['position', 'normal']) { const a = src.attributes[n].array, b = e.attributes[n].array, m = new Float32Array(a.length + b.length); m.set(a); m.set(b, a.length); G.setAttribute(n, new THREE.BufferAttribute(m, 3)); } out[k] = G; }
+  return out;
+}
+// 道具定義：k＝SimReady 模型、s＝遊戲裡的放大倍率（Q 版人物手比較大，小東西要放大才看得到）
+const PDEF = {
+  box: { k: 'box', s: 0.86, mat: 'card', crush: 1 }, boxS: { k: 'box', s: 0.62, kg: 0.6, name: '小紙箱', mat: 'card', crush: 1 },
+  oranges: { k: 'oranges', s: 1.12, kg: 8, name: '一箱柳丁', mat: 'card', fill: 'orange' },
+  crate: { k: 'crate', s: 0.95, mat: 'plastic', fill: 'slat' }, veg: { k: 'crate', s: 0.95, kg: 6, name: '一籃青菜', mat: 'plastic', fill: 'veg' }, bottles: { k: 'crate', s: 0.95, kg: 9, name: '一箱空酒瓶', mat: 'glass', fill: 'bottle' },
+  wood: { k: 'wood', s: 1.35, kg: 3, mat: 'wood' }, stool: { k: 'stool', s: 0.72, kg: 3.5, mat: 'wood' }, bench: { k: 'bench', s: 1.12, kg: 4, mat: 'wood' },
+  bucket: { k: 'bucket', s: 1.0, kg: 1.6, mat: 'plastic', cyl: 1 }, can: { k: 'can', s: 2.0, kg: 0.05, mat: 'metal', cyl: 1, hand: 1, loose: 1 }, cone: { k: 'cone', s: 1.25, mat: 'rubber', tip: 1 },
+  slipper: { k: 'slipper', s: 1.35, kg: 0.25, mat: 'rubber', hand: 1, loose: 1 }, rice: { k: 'rice', s: 0.86, mat: 'sack' }, kaoliang: { k: 'kaoliang', s: 1.35, mat: 'glass', cyl: 1, hand: 1 },
+  thermos: { k: 'thermos', s: 1.3, kg: 1.8, mat: 'metal', cyl: 1 }, bento: { k: 'bento', s: 1.35, kg: 0.7, mat: 'card', fill: 'band' },
+  news: { name: '一捆報紙', kg: 3, he: [0.24, 0.13, 0.17], mat: 'paper', mu: 0.5, e: 0.12 },
+};
+function fillProp(kind, [x, y, z], r) {
+  const gb = new GB();
+  // 塑膠籃的格柵太細，減面後只剩外框，這裡補回橫條和底板
+  if (kind === 'slat' || kind === 'veg' || kind === 'bottle') { const c = 0xb9504a, d = 0x9c403b; gb.box(x * 1.9, 0.012, z * 1.9, d, 0, -y * 0.86, 0); for (let k = 0; k < 4; k++) { const h = -y * 0.62 + k * y * 0.4; for (const s of [-1, 1]) { gb.box(0.012, y * 0.24, z * 1.86, k % 2 ? c : 0xc75d56, s * x * 0.93, h, 0); gb.box(x * 1.86, y * 0.24, 0.012, k % 2 ? c : 0xc75d56, 0, h, s * z * 0.95); } } }
+  if (kind === 'orange') for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) gb.sph(z * 0.27, [0xf28c28, 0xf5a03a, 0xe87d1c][(i + j) % 3], (j - 1) * x * 0.56, y * 0.42 + r() * 0.03, (i - 1.5) * z * 0.44, 1, 0.95, 1, 8);
+  if (kind === 'veg') for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const a = (i + j) % 3; gb.sph(0.1, [0x5e9a52, 0x8fbf6a, 0xe9e4c8][a], (j - 1) * x * 0.55, y * 0.75, (i - 1.5) * z * 0.45, a === 2 ? 0.7 : 1.15, a === 2 ? 0.7 : 0.8, a === 2 ? 1.5 : 1.15, 8); }
+  if (kind === 'bottle') for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const px = (j - 1) * x * 0.55, pz = (i - 1.5) * z * 0.45, c = [0x5a3b22, 0x3f6b45][(i * 3 + j) % 2]; gb.cyl(0.05, 0.05, 0.2, c, px, y * 0.4, pz, 8); gb.cyl(0.02, 0.04, 0.12, c, px, y * 0.4 + 0.15, pz, 8); }
+  if (kind === 'band') { gb.box(0.02, 0.012, z * 2.04, 0xc8402f, 0, y + 0.004, 0); gb.box(x * 1.2, 0.02, 0.05, 0xd9b27a, 0, y + 0.012, z * 0.2); }
+  return gb;
+}
+function buildPropTypes() {
+  const r = mulberry32(551);
+  for (const t in PDEF) {
+    const d = PDEF[t], sr = d.k && SR_PACK[d.k], o = PROPS[t] = Object.assign({ mu: 0.4, e: 0.2 }, d);
+    if (sr) { o.name = d.name || sr.name; o.kg = d.kg || sr.kg; o.mu = sr.mu; o.e = Math.min(0.45, sr.e); o.he = sr.size.map(v => v / 2 * d.s); let g = srGeo(sr, d.s); if (d.fill) g = joinGeo(g, fillProp(d.fill, o.he, r)); Object.assign(o, g); }
+    else {
+      const gb = new GB(), [x, y, z] = d.he;
+      { for (let k = 0; k < 5; k++) gb.box(x * 2 - (k % 2) * 0.02, y * 0.37, z * 2 - (k % 3) * 0.015, k % 2 ? 0xe9e2cf : 0xf6f1e2, 0, -y + y * 0.4 * (k + 0.5), 0); gb.box(x * 1.5, 0.006, 0.05, 0x3a3630, 0, y + 0.002, -z * 0.6); for (let k = 0; k < 3; k++) gb.box(x * 1.5, 0.005, 0.016, 0x8d877a, 0, y + 0.002, -z * 0.2 + k * 0.06); gb.box(0.025, y * 2.06, z * 2.05, 0xc8402f, x * 0.35, 0, 0); gb.box(x * 2.05, y * 2.06, 0.025, 0xc8402f, 0, 0, z * 0.1); }
+      const g = gb.geometry(); o.geo = g; o.line = g;
+    }
+    const [x, y, z] = o.he; o.pts = [];
+    if (o.cyl) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; for (const s of [-1, 1]) o.pts.push(new V3(Math.cos(a) * x, s * y, Math.sin(a) * z)); }
+    else if (o.tip) { for (const a of [-1, 1]) for (const b of [-1, 1]) o.pts.push(new V3(a * x, -y, b * z)); for (let k = 0; k < 4; k++) o.pts.push(new V3(Math.cos(k * 1.57) * x * 0.16, y, Math.sin(k * 1.57) * z * 0.16)); }
+    else for (const a of [-1, 1]) for (const s of [-1, 1]) for (const b of [-1, 1]) o.pts.push(new V3(a * x, s * y, b * z));
+  }
+}
+
+/* ---------- 剛體 ---------- */
+const _b1 = new V3(), _b2 = new V3(), _b3 = new V3(), _b4 = new V3(), _b5 = new V3(), _bq = new THREE.Quaternion(), _bn = new V3();
+class Body {
+  constructor(type) {
+    const D = this.D = PROPS[type]; this.type = type; this.m = D.kg; const im = this.im = 1 / Math.max(0.25, D.kg), [x, y, z] = D.he;   // 太輕的東西給一個下限，不然數值會飛掉
+    this.iI = new V3(3 * im / (y * y + z * z), 3 * im / (x * x + z * z), 3 * im / (x * x + y * y)); this.r = Math.hypot(x, z) * 0.85;
+    this.pos = new V3(); this.q = new THREE.Quaternion(); this.v = new V3(); this.w = new V3(); this.up = new V3(); this.sleep = true; this.st = 0; this.hit = 0; this.gt = -9;
+    const m = this.mesh = new THREE.Mesh(D.geo, TOON_VC); m.castShadow = m.receiveShadow = true; m.add(new THREE.Mesh(D.line, OUTLINE_THIN)); m.visible = false; scene.add(m); PR.list.push(this);
+  }
+  get dir() { return this.up.copy(this.pos).normalize(); }
+  put(dir, yaw = 0, lift = 0) {
+    const d = dir.clone().normalize(), f = tangentize(Math.abs(d.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), d).applyAxisAngle(d, yaw);
+    matFrom(d, f, groundH(d) + this.D.he[1] + lift).decompose(this.pos, this.q, _s); this.v.set(0, 0, 0); this.w.set(0, 0, 0); this.sleep = true; this.sync(); return this;
+  }
+  home() { this.h0 = { p: this.pos.clone(), q: this.q.clone() }; return this; }
+  reset() { if (this.temp) return this.remove(); if (this.held || !this.h0) return; this.pos.copy(this.h0.p); this.q.copy(this.h0.q); this.v.set(0, 0, 0); this.w.set(0, 0, 0); this.sleep = true; this.flat = false; this.mesh.scale.set(1, 1, 1); this.moved = false; this.sync(); }
+  remove() { if (this.mesh.parent) this.mesh.parent.remove(this.mesh); const i = PR.list.indexOf(this); if (i >= 0) PR.list.splice(i, 1); }
+  sync() { this.mesh.position.copy(this.pos); this.mesh.quaternion.copy(this.q); }
+  upness() { return _b1.set(0, 1, 0).applyQuaternion(this.q).dot(_b2.copy(this.pos).normalize()); }
+  get toppled() { return !this.D.loose && this.upness() < 0.8; }
+  wake() { if (!this.sleep) return; this.sleep = false; this.st = 0; this.moved = true; if (this.grp) for (const o of PR.list) if (o.grp === this.grp && o.sleep && !o.held) o.wake(); }
+  iMul(v) { _bq.copy(this.q).conjugate(); return v.applyQuaternion(_bq).multiply(this.iI).applyQuaternion(this.q); }
+  impulse(j, r) { this.v.addScaledVector(j, this.im); this.w.add(this.iMul(_b5.crossVectors(r, j))); }
+  ext(n) { _bq.copy(this.q).conjugate(); const l = _b5.copy(n).applyQuaternion(_bq), h = this.D.he; return Math.min(h[0] / Math.max(1e-4, Math.abs(l.x)), h[1] / Math.max(1e-4, Math.abs(l.y)), h[2] / Math.max(1e-4, Math.abs(l.z))); }
+  step(dt) {
+    const n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n, D = this.D, gh = groundH(this.dir), flat = this.flat ? 0.4 : 1; let hit = 0, touch = 0;
+    for (let s = 0; s < n; s++) {
+      const up = _bn.copy(this.pos).normalize(); this.v.addScaledVector(up, -GRAV * h); this.pos.addScaledVector(this.v, h);
+      const wl = this.w.length(); if (wl > 1e-4) { _bq.setFromAxisAngle(_b1.copy(this.w).divideScalar(wl), Math.min(wl, 30) * h); this.q.premultiply(_bq).normalize(); }
+      let deep = 0; touch = 0;
+      for (const p of D.pts) {
+        const r = _b2.set(p.x, p.y * flat, p.z).applyQuaternion(this.q), pen = R + gh - _b3.copy(this.pos).add(r).length(); if (pen < 0) continue; deep = Math.max(deep, pen); touch++;
+        const vp = _b3.crossVectors(this.w, r).add(this.v), vn = vp.dot(up); if (vn > 0) continue; hit = Math.max(hit, -vn);
+        const kn = this.im + this.iMul(_b4.crossVectors(r, up)).cross(r).dot(up), jn = -(1 + (vn < -1.1 ? D.e : 0)) * vn / kn; this.impulse(_b4.copy(up).multiplyScalar(jn), r);
+        const vt = _b3.crossVectors(this.w, r).add(this.v); vt.addScaledVector(up, -vt.dot(up)); const l = vt.length(); if (l < 1e-4) continue; vt.divideScalar(l);
+        const kt = this.im + this.iMul(_b4.crossVectors(r, vt)).cross(r).dot(vt); this.impulse(_b4.copy(vt).multiplyScalar(-Math.min(D.mu * jn, l / kt)), r);
+      }
+      if (deep > 0.002) this.pos.addScaledVector(up, (deep - 0.002) * 0.5);
+      this.w.multiplyScalar(1 - Math.min(0.5, (touch ? ROLL[D.mat] : 0.3) * h)); this.v.multiplyScalar(1 - (touch ? 0.55 : 0.1) * h);
+      if (touch > 1 && this.v.lengthSq() < 0.12 && this.w.lengthSq() < 1.2) { this.v.multiplyScalar(1 - 7 * h); this.w.multiplyScalar(1 - 9 * h); }   // 快停下來時不要一直抖
+    }
+    this.hit = hit; if (hit > 1.6 && GAME.t - this.gt > 0.12) { this.gt = GAME.t; thud(D.mat, clamp((hit - 1) / 6, 0.12, 1), this.pos); if (this.onHit) this.onHit(hit); }
+    this.confine();
+    if (this.v.lengthSq() < 0.03 && this.w.lengthSq() < 0.22 && touch >= 2) { this.st += dt; if (this.st > 0.35) { this.sleep = true; this.v.set(0, 0, 0); this.w.set(0, 0, 0); if (this.onRest) this.onRest(); } } else this.st = 0;
+    this.sync();
+  }
+  // 牆、柱子、路燈
+  confine() {
+    const d = this.dir, aE = latOf(d, 'E'), aM = latOf(d, 'M'), rd = Math.abs(aE) < Math.abs(aM) ? 'E' : 'M', a = rd === 'E' ? aE : aM, lim = 4.3;
+    if (Math.abs(a) > lim && !OPEN.some(o => angDist(d, o.d) < o.r)) { const nr = ROADS[rd].n, sg = Math.sign(a); this.pos.addScaledVector(nr, -sg * (Math.abs(a) - lim)); const vn = this.v.dot(nr) * sg; if (vn > 0) { this.v.addScaledVector(nr, -sg * vn * (1 + this.D.e)); if (vn > 2) thud(this.D.mat, 0.4, this.pos); } }
+    for (const c of COLLIDERS) { const rr = c.r + this.r * 0.75; if (_b1.copy(c.d).sub(d).lengthSq() > (rr / R) ** 2) continue; const n = tangentize(_b1.negate(), d), g = rr - angDist(d, c.d); this.pos.addScaledVector(n, g); const vn = this.v.dot(n); if (vn < 0) this.v.addScaledVector(n, -vn * (1 + this.D.e)); }
+  }
+}
+function collidePair(a, b) {
+  const n = _b1.copy(b.pos).sub(a.pos), d = n.length(); if (d > a.r + b.r + 0.4 || d < 1e-4) return; n.divideScalar(d);
+  const o = a.ext(n) + b.ext(_b2.copy(n).negate()) - d; if (o <= 0.004) return;
+  const rv = _b3.copy(a.v).sub(b.v), vn = rv.dot(n); if (b.sleep) { if (vn < 0.25 && o < 0.03) return; b.wake(); }
+  const s = a.im + b.im; a.pos.addScaledVector(n, -o * 0.4 * a.im / s); b.pos.addScaledVector(n, o * 0.4 * b.im / s);
+  if (vn > 0) {
+    const j = (1 + (vn > 1 ? 0.2 : 0)) * vn / s; a.v.addScaledVector(n, -j * a.im); b.v.addScaledVector(n, j * b.im);
+    rv.addScaledVector(n, -vn).multiplyScalar(0.25 / s); a.v.addScaledVector(rv, -a.im); b.v.addScaledVector(rv, b.im);   // 接觸面的摩擦
+    b.w.addScaledVector(_b4.crossVectors(n, rv), 2 * b.im); if (vn > 1.8 && GAME.t - b.gt > 0.15) { b.gt = GAME.t; thud(b.D.mat, clamp(vn / 7, 0.15, 0.8), b.pos); }
+  }
+}
+
+/* ---------- 擺設：主要場所有自己的東西，其他店家門口隨機放一些 ---------- */
+// [路, s, 側, 離路中心, 種類, 轉角, 疊在第幾層, 疊的群組]
+const PROP_SPOTS = [
+  // 市場
+  ['E', 23.6, -1, 2.9, 'veg', 0.1, 0, 'm1'], ['E', 23.6, -1, 2.9, 'crate', 0.25, 1, 'm1'], ['E', 24.7, -1, 2.9, 'oranges', 1.5], ['E', 31.6, -1, 2.9, 'oranges', 1.7, 0, 'm2'], ['E', 31.6, -1, 2.9, 'oranges', 1.5, 1, 'm2'], ['E', 32.5, -1, 2.9, 'rice', 0.3], ['E', 33.1, -1, 2.9, 'rice', -0.4], ['E', 28.9, -1, 3.8, 'bucket', 0], ['E', 27.9, -1, 2.9, 'veg', 1.5],
+  // 證券行前、報攤、日報社
+  ['E', 7.1, -1, 2.9, 'news', 0.2, 0, 'k1'], ['E', 7.1, -1, 2.9, 'news', 0.05, 1, 'k1'], ['E', 7.1, -1, 2.9, 'news', 0.35, 2, 'k1'], ['E', 9.4, 1, 2.2, 'can', 0.4], ['E', 13.6, 1, 2.15, 'can', 2], ['E', -8.6, -1, 2.9, 'news', 1.2, 0, 'p1'], ['E', -8.6, -1, 2.9, 'news', 1.4, 1, 'p1'], ['E', -13.6, -1, 3.75, 'box', 0.2],
+  // 檳榔攤旁、茶藝館、居酒屋
+  ['E', 17.7, -1, 3.2, 'stool', 0.3], ['E', 26, 1, 3.4, 'stool', 0], ['E', 26.9, 1, 3.6, 'bench', 1.57], ['E', 41.6, -1, 3.5, 'stool', 0.5], ['E', 48.4, -1, 2.9, 'bottles', 1.5, 0, 'z1'], ['E', 48.4, -1, 2.9, 'bottles', 1.62, 1, 'z1'], ['E', 48.4, -1, 2.9, 'crate', 1.45, 2, 'z1'], ['E', 47.75, -1, 3.35, 'kaoliang', 0],
+  // 航運、營造、車行、車站、廟、公園、家
+  ['E', 43.9, 1, 2.9, 'box', 0.1, 0, 's1'], ['E', 43.9, 1, 2.9, 'box', 0.35, 1, 's1'], ['E', 43.9, 1, 2.9, 'boxS', -0.2, 2, 's1'], ['E', 44.75, 1, 2.9, 'wood', 0.6], ['E', 48.2, 1, 2.9, 'box', 1.4],
+  ['E', -42.6, -1, 2.5, 'cone', 0], ['E', -44.2, -1, 2.35, 'cone', 0.2], ['E', -49.4, -1, 2.4, 'cone', 0], ['E', -49.2, -1, 3.7, 'wood', 0.2, 0, 'b1'], ['E', -49.2, -1, 3.7, 'wood', 0.05, 1, 'b1'], ['E', -43.2, -1, 3.7, 'bucket', 0],
+  ['M', 28.2, -1, 3.6, 'stool', 0.2], ['M', 32, -1, 3.65, 'thermos', 0], ['M', 32.4, -1, 2.2, 'can', 1], ['M', 65.4, 1, 3.7, 'box', 0.4, 0, 't1'], ['M', 65.4, 1, 3.7, 'boxS', 0.1, 1, 't1'], ['M', 74.6, 1, 3.6, 'bench', 1.57], ['M', 10.2, 1, 3.4, 'bench', 1.57], ['M', 15.9, 1, 3.6, 'oranges', 1.4],
+  ['M', -15.4, -1, 5.9, 'stool', 0.1], ['M', -11.2, -1, 3.2, 'can', 0.6], ['M', -14.2, -1, 3.3, 'can', 2.6], ['E', 60.1, -1, 3.6, 'slipper', 0.2], ['E', 60.35, -1, 3.65, 'slipper', 0.05], ['E', 59.6, -1, 3.75, 'bucket', 0], ['E', -66.8, -1, 3.4, 'stool', 0],
+];
+function buildProps() {
+  buildPropTypes(); const top = {}, shift = {};
+  // 預定的位置被機車或柱子占住，就沿著街往旁邊挪一點（疊在一起的跟著一起挪）
+  const fit = (rd, s, sd, off, r) => { for (const ds of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.25, -1.25, 1.6, -1.6, 2, -2]) { const d = slot(rd, s + ds, sd, off).dir; if (!COLLIDERS.some(c => angDist(c.d, d) < c.r + r * 0.85) && !PR.list.some(o => angDist(o.dir, d) < o.r + r * 0.7)) return ds; } return null; };
+  const add = ([rd, s, sd, off, t, yaw = 0, lv = 0, g = null]) => {
+    if (!lv || !(g in shift)) { const ds = fit(rd, s, sd, off, Math.hypot(PROPS[t].he[0], PROPS[t].he[2]) * (PROPS[t].loose ? 0.4 : 0.85)); if (g) shift[g] = ds; if (ds == null) return null; s += ds; } else { if (shift[g] == null) return null; s += shift[g]; }
+    const b = new Body(t), sl = slot(rd, s, sd, off); b.put(sl.dir, yaw, lv ? top[g] || 0 : 0); if (g) { b.grp = g; top[g] = (lv ? top[g] : 0) + PROPS[t].he[1] * 2 + 0.004; }
+    b.home(); return b;
+  };
+  PROP_SPOTS.forEach(add);
+  // 其他店家門口：用自己的亂數，不影響原本城市的長相
+  const r = mulberry32(8807), taken = PROP_SPOTS.map(p => slot(p[0], p[1], p[2], p[3]).dir), doors = Object.keys(ROOMS).map(roomDoorDir).filter(Boolean), sets = [['box', 'boxS'], ['stool'], ['crate', 'crate'], ['bucket'], ['can'], ['wood'], ['bench'], ['box'], ['rice'], ['can'], ['oranges'], ['bottles', 'crate']]; let k = 0;
+  for (const rd of ['E', 'M']) for (const sd of [-1, 1]) for (let s = -72; s < 72; s += 7 + r() * 6) {
+    const set = sets[k++ % sets.length], off = set[0] === 'can' ? 2.2 + r() * 0.6 : 3.62 + r() * 0.16, d = slot(rd, s, sd, off).dir;
+    if (Math.abs(s) < 9 || taken.some(t => angDist(t, d) < 2.2) || doors.some(t => angDist(t, d) < 2.4) || COLLIDERS.some(c => angDist(c.d, d) < c.r + 0.55) || NPCS.some(n => !n.walk && angDist(n.dir, d) < 1.3) || OPEN.slice(2).some(o => angDist(o.d, d) < o.r)) continue;
+    const g = set.length > 1 ? 'r' + k : null; set.forEach((t, i) => add([rd, s, sd, off, t, r() * 0.5 - 0.25, i, g]));
+  }
+}
+
+/* ---------- 撞到的聲音：依材質 ---------- */
+function thud(mat, v, pos) {
+  if (!AU.ctx || !S.sfx || (pos && GAME.mode === 'ground' && _b5.copy(pos).normalize().distanceTo(PL.dir) * R > 16)) return; const t = AU.ctx.currentTime;
+  if (mat === 'card' || mat === 'paper' || mat === 'sack') noiseHit(t, 0.1 + v * 0.08, mat === 'sack' ? 260 : 520, 0.5 * v);
+  else if (mat === 'wood') { noiseHit(t, 0.07, 900, 0.35 * v); tone(190, t, 0.09, 'triangle', 0.16 * v, AU.sfx, 120); }
+  else if (mat === 'plastic') { noiseHit(t, 0.08, 1300, 0.3 * v, 'bandpass'); tone(330, t, 0.07, 'triangle', 0.1 * v, AU.sfx, 240); }
+  else if (mat === 'metal') { tone(1150, t, 0.16, 'triangle', 0.08 * v); tone(1870, t, 0.12, 'sine', 0.06 * v); noiseHit(t, 0.03, 4000, 0.2 * v, 'highpass'); }
+  else if (mat === 'glass') { tone(2350, t, 0.2, 'sine', 0.07 * v); tone(3140, t + 0.02, 0.16, 'sine', 0.05 * v); noiseHit(t, 0.03, 5000, 0.18 * v, 'highpass'); }
+  else noiseHit(t, 0.09, 340, 0.4 * v);
+}
+
+/* ---------- 人、車、路人碰到東西 ---------- */
+const SHAKE = { t: 0, a: 0 };
+function shake(a) { if (a > SHAKE.a * Math.max(0, SHAKE.t)) { SHAKE.a = a; SHAKE.t = 1; } }
+function shakeCamera(dt) { if (SHAKE.t <= 0 || GAME.mode !== 'ground') return; SHAKE.t -= dt * 3.5; const k = SHAKE.a * Math.max(0, SHAKE.t), t = GAME.t * 47; camera.position.addScaledVector(camera.up, Math.sin(t) * k); camera.rotateZ(Math.sin(t * 1.3) * k * 0.12); }
+function movePL(nd) { const q = new THREE.Quaternion().setFromUnitVectors(PL.dir, nd); PL.dir.copy(nd); PL.fwd.applyQuaternion(q); PL.camF.applyQuaternion(q); tangentize(PL.fwd, PL.dir); tangentize(PL.camF, PL.dir); }
+function playerVsProp(b) {
+  const P = _b1.copy(PL.dir).multiplyScalar(R + clamp(b.pos.length() - R + b.D.he[1] * 0.35, 0.14, 1.15)); _bq.copy(b.q).conjugate();
+  const l = _b2.copy(P).sub(b.pos).applyQuaternion(_bq), h = b.D.he, c = _b3.set(clamp(l.x, -h[0], h[0]), clamp(l.y, -h[1], h[1]), clamp(l.z, -h[2], h[2])), inside = c.distanceToSquared(l) < 1e-8;
+  const cw = c.applyQuaternion(b.q), n = _bn.copy(P).sub(b.pos).sub(inside ? _b4.set(0, 0, 0) : cw); tangentize(n, PL.dir); if (!isFinite(n.x)) return;
+  const gap = inside ? -0.1 : _b4.copy(P).sub(b.pos).sub(cw).length(), pen = 0.3 - gap; if (pen <= 0) return;
+  const r = cw.clone(), nn = n.clone(), vb = new V3().crossVectors(b.w, r).add(b.v), cl = vb.sub(PL.vel).dot(nn);
+  if (cl > 0.15) {
+    b.wake(); const run = clamp((cl - 5) / 3, 0, 1), j = cl * lerp(0.62, 1.05, run) / (1 / KICK_KG + b.im + 0.5 * b.im), lift = (0.03 + 0.2 * run) * clamp(1 - b.m / 8, 0, 1);   // 走過去是推，跑過去才是踢
+    b.impulse(nn.clone().multiplyScalar(-j).addScaledVector(PL.dir, j * lift), r); PL.speed *= 1 - clamp(b.m / 26, 0, 0.8);
+    if (cl > 2.2 && GAME.t - b.gt > 0.15) { b.gt = GAME.t; thud(b.D.mat, clamp(cl / 9, 0.15, 0.8), b.pos); if (b.m > 2) shake(0.02); propScold(b, cl); }
+  }
+  const sh = clamp(KICK_KG * 2 / (KICK_KG * 2 + b.m * 3), 0.25, 1); b.pos.addScaledVector(nn, -pen * sh); if (!b.sleep) b.sync(); else if (pen > 0.03) b.wake();
+  if (sh < 1) { const nd = PL.dir.clone().addScaledVector(nn, pen * (1 - sh) / R).normalize(); if (walkable(nd) && !carHit(nd)) movePL(nd); }
+}
+function carVsProp(c, b) {
+  const l = carLocal(c, b.dir); if (!l || Math.abs(l.along) > c.len / 2 + b.r || Math.abs(l.lat) > c.hw + b.r * 0.8 || (b.ct || -9) > GAME.t - 0.35) return; b.ct = GAME.t; b.wake();
+  const right = new V3().crossVectors(c.pos, c.fw), k = clamp(1.15 - b.m / 60, 0.5, 1.15), up = b.dir.clone();
+  b.v.copy(c.fw).multiplyScalar(c.sp * k + 0.6).addScaledVector(right, (Math.sign(l.lat) || 1) * (0.8 + Math.random() * 1.6)).addScaledVector(up, 1 + Math.random() * 1.6); b.w.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(9);
+  thud(b.D.mat, 0.9, b.pos); if (b.D.crush && c.sp > 3 && !b.flat) { b.flat = true; b.mesh.scale.y = 0.4; } if (b.onHit) b.onHit(7);
+}
+function streetPhysics(dt) {
+  PL.vel = PL.vel || new V3(); if (PL.last && dt > 0) { PL.vel.copy(PL.dir).sub(PL.last).multiplyScalar(R / dt); if (PL.vel.length() > 12) PL.vel.setLength(0); } PL.last = (PL.last || new V3()).copy(PL.dir);
+  PL.real = PL.vel.length(); const near = [], aw = [];
+  for (const b of PR.list) { if (b.held) continue; const d = _b1.copy(b.pos).normalize().distanceTo(PL.dir) * R; b.pd = d; b.mesh.visible = d < (POWER ? 20 : 30); if (d < 1.7) near.push(b); if (!b.sleep) { if (d > 45) { b.sleep = true; continue; } aw.push(b); } }
+  for (const b of near) if (!b.tw) playerVsProp(b);
+  for (const c of CARS) if (c.sp > 0.8 && c.pos) for (const b of PR.list) if (!b.held && b.pd < 40 && _b1.copy(b.pos).normalize().distanceTo(c.pos) * R < c.len / 2 + 1) carVsProp(c, b);
+  for (const n of NPCS) if (n.walk && n.ch.root.visible && n.ch.speed > 0.1) for (const b of PR.list) if (!b.held && b.m < 5 && b.pd < 30 && _b1.copy(b.pos).normalize().distanceTo(n.dir) * R < 0.3 + b.r * 0.7) { const t = tangentize(b.dir.clone().sub(n.dir), n.dir); if (isFinite(t.x) && b.v.length() < 0.6) { b.wake(); b.v.addScaledVector(t, b.D.loose ? 1.6 : 0.7); } }
+  for (const b of PR.list) if (!b.sleep && !b.held && !b.tw) b.step(dt);
+  for (const a of aw) for (const b of PR.list) if (a !== b && !b.held && !a.held && !b.tw && !a.tw && (b.sleep || PR.list.indexOf(b) > PR.list.indexOf(a))) collidePair(a, b);
+  for (let i = PR.tw.length - 1; i >= 0; i--) { const w = PR.tw[i]; w.t += dt / w.d; if (w.fn(Math.min(1, w.t)) === false || w.t >= 1) { PR.tw.splice(i, 1); w.res(); } }
+}
+const tween = (d, fn) => new Promise(res => PR.tw.push({ t: 0, d, fn, res }));
+// 店家對亂踢東西的反應
+const SCOLD = { stool: '欸，板凳是給人坐的，不是給人踢的！', oranges: '我的柳丁！滾出來你要撿喔！', veg: '唉唷，菜籃給我踢翻了啦！', bottles: '小心酒瓶！破掉會割到腳！', news: '報紙踢散了我要重綁耶！', cone: '三角錐是擋車的，不要踢啦。', can: '誰亂丟罐子啊？', def: '少年仔，走路看路啦！' };
+let scoldT = -9;
+function ownerOf(b, r = 6) { let best = null, bd = r; for (const n of NPCS) { if (n.walk || !n.ch.root.visible) continue; const d = angDist(b.dir, n.dir); if (d < bd) { bd = d; best = n; } } return best; }
+function propScold(b, v) { if (v < 3.4 || GAME.t - scoldT < 7) return; const o = ownerOf(b); if (!o) return; scoldT = GAME.t; pedSay = { t: 3.2, n: o, txt: SCOLD[b.type] || SCOLD.def }; o.ch.wave = 0.8; }
+
+/* ---------- 抱在手上（只有街頭委託的貨物會用到） ---------- */
+let CARRY = null;   // { b, heavy, hand }
+const loadKg = () => CARRY ? CARRY.b.m : 0;
+const loadK = () => clamp(1 - Math.max(0, loadKg() - 1) * 0.035, 0.6, 1);   // 抱越重走越慢
+const canRun = () => loadKg() < 6.5;
+const HOLD_P = new V3(), HOLD_Q = new THREE.Quaternion();
+function holdPose(b) {
+  const h = b.D.he, side = h[2] > h[0] * 1.15;
+  if (b.D.hand) { HOLD_P.set(0, -0.3, 0.05 + Math.min(0.1, h[2] * 0.5)); HOLD_Q.setFromEuler(new THREE.Euler(0.75, 0, 0)); }
+  else { HOLD_P.set(-0.2, 0.24 + h[1] * 0.55, 0.25 + (side ? h[0] : h[2]) * 0.9); HOLD_Q.setFromEuler(new THREE.Euler(0, (side ? Math.PI / 2 : 0) - 0.22, 0)); }   // 稍微抱在右邊，從背後也看得到手上拿什麼
+}
+function attach(b) { b.held = true; b.sleep = true; holdPose(b); (b.D.hand ? PL.ch.arms[1] : PL.ch.torso).add(b.mesh); b.mesh.position.copy(HOLD_P); b.mesh.quaternion.copy(HOLD_Q); b.mesh.visible = true; CARRY = { b, hand: !!b.D.hand, heavy: clamp(b.m / 9, 0, 1) }; PL.ch.carry = CARRY; }
+function detach() { const b = CARRY.b; b.mesh.updateWorldMatrix(true, false); b.mesh.matrixWorld.decompose(b.pos, b.q, _s); scene.add(b.mesh); b.mesh.scale.set(1, 1, 1); b.held = false; b.sync(); CARRY = null; PL.ch.carry = null; return b; }
+/* =========================================================
+   carry：街頭委託的貨物——接過來、抱著走、親手交出去。每種東西只有一個要注意的地方
+   ========================================================= */
+// care：要注意什麼；tag：畫面上的提醒
+const CARGO = { bento: { care: 'heat', tag: '趁熱送' }, news: { care: 'rain', tag: '別淋雨，走騎樓' }, oranges: { care: 'bump', tag: '很重，慢慢走' }, kaoliang: { care: 'bump', tag: '易碎，別用跑的' } };
+const CGO = { bumpT: -9, sayT: -9, run: 0, body: null };
+const cargoOf = () => { const e = errandToday(); return e && errandState() === 1 ? CARGO[e.cargo] : null; };
+const rainy = () => { const w = SEASON && SEASON.weather[Math.min(S.day, DAYS)]; return w === 'rain' || w === 'storm' || w === 'typhoon'; };
+const underRoof = p => { const d = roadDist(p); return d > OFF - 0.1 && d < 4.7 && !OPEN.some(o => angDist(p, o.d) < o.r); };   // 走在騎樓下就不會淋雨
+// 目前狀況 0–100；便當看溫度（大約 90 分鐘變冷，快轉也算），其他看有沒有碰傷
+const condOf = () => { const k = cargoOf(); return !k ? 100 : k.care === 'heat' ? clamp(100 - (TIME.min - (S.err.t0 == null ? TIME.min : S.err.t0)) / 1.2, 0, 100) : S.err.c == null ? 100 : S.err.c; };
+const cargoText = () => { const k = cargoOf(); if (!k) return ''; const c = condOf(); return k.care === 'heat' ? (c > 25 ? '還熱著' : '冷掉了') : c >= 60 ? '完好' : k.care === 'rain' ? '濕掉了' : '碰傷了'; };
+const cargoGood = () => { const k = cargoOf(), c = condOf(); return k.care === 'heat' ? c > 25 : c >= 60; };
+function hurt(care, a, why) {
+  const k = cargoOf(); if (!k || k.care !== care || !CARRY) return false; S.err.c = Math.max(0, condOf() - a);
+  if (why && GAME.t - CGO.sayT > 3) { CGO.sayT = GAME.t; toast(`${why}（${CARRY.b.D.name}：${cargoText()}）`); } cargoHUD(); return true;
+}
+/* ---------- 接過來、交出去 ---------- */
+const chest = (n, h = 0.72, f = 0.42) => n.dir.clone().multiplyScalar(R + (n.gh || 0) + h).addScaledVector(n.fwd, f);
+function cargoBody() { const b = CGO.body = new Body(errandToday().cargo); b.temp = true; return b; }
+async function receiveCargo(n) {
+  S.err.c = 100; S.err.t0 = TIME.min; DLG.hide(); GAME.busy = true; const b = cargoBody(), a = chest(n); b.tw = true; n.ch.reach = PL.ch.reach = 0.7; sfx('blip'); matFrom(n.dir, n.fwd, 0).decompose(_b1, b.q, _s);
+  await tween(0.55, u => { b.mesh.visible = true; b.pos.lerpVectors(a, PL.dir.clone().multiplyScalar(R + (PL.h || 0) + 0.62).addScaledVector(PL.fwd, 0.5), u * u * (3 - 2 * u)).addScaledVector(PL.dir, Math.sin(u * Math.PI) * 0.1); b.sync(); });
+  b.tw = false; attach(b); thud(b.D.mat, 0.25); cargoHUD();
+}
+async function deliverCargo(n, e) {
+  const from = NPC_BY[e.from], good = cargoGood();
+  if (CARRY) {
+    DLG.hide(); GAME.busy = true; const b = detach(), p0 = b.pos.clone(), p1 = chest(n, n.sit ? 0.6 : 0.72); b.tw = true; n.ch.reach = PL.ch.reach = 0.7;
+    await tween(0.5, u => { b.pos.lerpVectors(p0, p1, u * u * (3 - 2 * u)).addScaledVector(n.dir, Math.sin(u * Math.PI) * 0.1); b.sync(); }); b.tw = false; thud(b.D.mat, 0.25); leaveGift(n, b);
+  }
+  CGO.body = null; S.err.st = 2; S.errN = (S.errN || 0) + 1; if (S.errN >= 5) achieve('errand'); bondUp(from, good ? 2 : 1); if (n.rel) bondUp(n, 1); sfx('done'); cargoHUD();
+  if (!good) { S.cash += 1000; await say(n, { bento: '便當冷掉了，沒關係啦，還是謝謝你。', news: '報紙有點濕，晾一下還能看。', oranges: '有幾顆撞到了，不要緊，謝謝你。', kaoliang: '瓶口有點裂，還好酒沒漏光。' }[e.cargo] + '這 1,000 元走路工你收下。'); toast('委託完成！拿到走路工 1,000 元'); return; }
+  await say(n, { bento: '哇，還熱騰騰的！我正餓著呢，謝謝你！', news: '一張都沒濕，謝謝你特地搬過來！', oranges: '這麼重你也扛得動！來，挑一顆柳丁帶走。', kaoliang: '好酒！一路拿過來都沒碰到，你手很穩喔！' }[e.cargo]);
+  const d2 = S.day + 1, nx = d2 <= DAYS && !isClosed(d2) ? SEASON.ret[d2] : null; let i = -1;
+  if (nx) nx.forEach((x, k) => { if (listed(k, d2) && Math.abs(x) > 0.02 && (i < 0 || Math.abs(x) > Math.abs(nx[i]))) i = k; });
+  if (i >= 0) {
+    const s = STOCKS[i], dir = nx[i] > 0 ? 1 : -1, text = `${s.name}明天會${dir > 0 ? '漲' : '跌，可以放空'}，這個消息很可靠。`;
+    S.rumors.push({ kind: 'tip', stock: s.id, dir, text: `${from.name}的謝禮：${text}`, resolve: d2, day: S.day, npc: 'errand', npcName: '委託的謝禮' }); dexSeen(s.id); $('noteBadge').classList.remove('hide');
+    await say(n, `對了，${from.name}要我轉告你：「${text}」`); toast('委託完成！謝禮記進消息本了');
+  } else { S.cash += 5000; await say(n, `${from.name}還託我拿 5,000 元的走路工給你，收下吧。`); toast('委託完成！拿到走路工 5,000 元'); }
+}
+// 送到的東西當天就留在對方身邊
+function leaveGift(n, b) {
+  n.gift = b; const rt = new V3().crossVectors(n.dir, n.fwd); let d = null;
+  for (const a of [0.75, -0.75, 0.95, -0.95]) { const q = n.dir.clone().addScaledVector(rt, a / R).normalize(); if (!COLLIDERS.some(c => angDist(c.d, q) < c.r + b.r * 0.6) && roadDist(q) > ROAD_W + 0.15) { d = q; break; } }
+  b.put(d || n.dir.clone().addScaledVector(rt, 0.75 / R).normalize(), 0.2);
+}
+/* ---------- 路上：撞到人或牆、抱著酒瓶跑、淋雨 ---------- */
+function bump(why) { if (GAME.t - CGO.bumpT < 0.9) return; CGO.bumpT = GAME.t; shake(0.035); buzz(30); thud('sack', 0.4); hurt('bump', 25, why); }
+function updateCargo(dt) {
+  const k = cargoOf();
+  if (!k) { if (CGO.body) { if (CARRY) detach(); CGO.body.remove(); CGO.body = null; cargoHUD(); } return; }
+  if (!CARRY) { if (GAME.busy) return; if (CGO.body) CGO.body.remove(); attach(cargoBody()); cargoHUD(); }   // 讀檔後把東西放回手上
+  if (GAME.mode === 'ground' && !GAME.busy) {
+    if (PL.speed > 6 && PL.real < PL.speed * 0.35) { CGO.stuck = (CGO.stuck || 0) + dt; if (CGO.stuck > 0.09) { CGO.stuck = 0; PL.speed *= 0.25; bump('撞到了！'); } } else CGO.stuck = 0;
+    CGO.run = PL.speed > 6 ? CGO.run + dt : 0; if (CGO.run > 0.8) hurt('bump', dt * 7, '跑太快，晃得很厲害');
+    if (rainy() && !GAME.paused && !underRoof(PL.dir)) hurt('rain', dt * 1.8, '淋到雨了，走騎樓下');
+  }
+  CGO.t = (CGO.t || 0) - dt; if (CGO.t < 0) { CGO.t = 0.5; cargoHUD(); }
+}
+function cargoHUD() {
+  let el = $('cargo'); if (!el) { el = document.createElement('div'); el.id = 'cargo'; el.className = 'paper hide'; $('hud').appendChild(el); }
+  const box = innerWidth <= 640 || innerHeight <= 500 ? $('tl') : $('hud'); if (el.parentNode !== box) box.appendChild(el);   // 手機右下角都是按鈕，貨物卡接在任務提示下面
+  const k = cargoOf(), c = condOf(), h = k && CARRY ? `<b>手上：${CARRY.b.D.name}</b><div class="cgRow"><span class="cgBar"><i style="width:${Math.round(c)}%;background:${cargoGood() ? '#14965a' : '#d7263d'}"></i></span><span>${cargoText()}</span></div><small>${k.tag}</small>` : '';
+  if (el._h !== h) { el._h = h; el.innerHTML = h; } el.classList.toggle('hide', !h);
+}
+/* =========================================================
+   street：下雨的積水與雨傘、夜晚的路燈與車燈、路上的紙屑、路人的反應（都是場景反應，不影響任務）
+   ========================================================= */
+
+/* ---------- 車燈：車頭的光照在路面上，煞車時尾燈變亮 ---------- */
+const BEAM_MAT = new THREE.MeshBasicMaterial({ color: 0xffe6a8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, vertexColors: true });
+const POOL_MAT = new THREE.MeshBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, vertexColors: true });
+const HEAD_MAT = new THREE.MeshBasicMaterial({ color: 0xfff4cc }), TAIL_OFF = new THREE.MeshBasicMaterial({ color: 0x7a1c18 }), TAIL_ON = new THREE.MeshBasicMaterial({ color: 0xff3b2a });
+function carLights(g, len, hw) {
+  const pos = [], col = [], NZ = 7, NX = 6, P = (i, j) => { const u = i / NZ, z = len / 2 + 0.15 + u * 5, x = (j / NX - 0.5) * (hw * 2.6 + u * 2.4), y = Math.sqrt(Math.max(1, (R + 0.06) ** 2 - x * x - z * z)) - (R + 0.04), a = (1 - u) ** 1.4 * Math.sin(Math.PI * clamp(j / NX, 0.001, 0.999)); return [[x, y, z], a]; };
+  for (let i = 0; i < NZ; i++) for (let j = 0; j < NX; j++) for (const [a, b] of [[i, j], [i + 1, j], [i, j + 1], [i, j + 1], [i + 1, j], [i + 1, j + 1]]) { const [p, k] = P(a, b); pos.push(...p); col.push(k, k, k); }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); BEAM_MAT.side = THREE.DoubleSide; const beam = new THREE.Mesh(bg, BEAM_MAT); beam.renderOrder = 3; g.add(beam);
+  const tail = new THREE.Group(); for (const s of [-1, 1]) { const h = new THREE.Mesh(GEO.box, HEAD_MAT); h.scale.set(0.24, 0.13, 0.04); h.position.set(s * hw, 0.6, len / 2 + 0.03); g.add(h); const t = new THREE.Mesh(GEO.box, TAIL_OFF); t.scale.set(0.24, 0.12, 0.04); t.position.set(s * hw, 0.62, -len / 2 - 0.02); tail.add(t); }
+  g.add(tail); g.userData.tail = tail;
+}
+// 貼在球面上的圓片（路燈光圈、水窪共用）
+function sphereDisc(dir, rad, rings, seg, h, shape, out) {
+  const f = tangentize(Math.abs(dir.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), dir), r = new V3().crossVectors(dir, f), at = (i, k) => { const u = i / rings, a = k / seg * Math.PI * 2, q = rad * u * (shape ? shape(a) : 1), sx = shape ? 1.5 : 1, d = dir.clone().addScaledVector(f, Math.cos(a) * q / R).addScaledVector(r, Math.sin(a) * q * sx / R).normalize(); return [d.clone().multiplyScalar(R + groundH(d) + h), 1 - u, d]; };
+  for (let i = 0; i < rings; i++) for (let k = 0; k < seg; k++) for (const [a, b] of [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]) { const [p, e, d] = at(a, b); out.p.push(p.x, p.y, p.z); out.e.push(e); out.n.push(d.x, d.y, d.z); }
+}
+let POOLS = null, PUDDLE = null, RIPPLE = null, DROPS = null, LITTER = null; const PUDS = [];
+
+/* ---------- 雨天的水窪：反射天空，雨滴打出漣漪；車開過去會濺水 ---------- */
+const PUD_U = { uTop: SKY_U.uTop, uHor: SKY_U.uHor, uSun: SKY_U.uSun, uSunC: SKY_U.uSunC, uTime: SKY_U.uTime, uA: { value: 0 }, uFogC: FOGU.uFogC, uFogN: FOGU.uFogN, uFogF: FOGU.uFogF };
+function buildPuddles() {
+  const r = mulberry32(3307), out = { p: [], e: [], n: [] };
+  for (let i = 0; i < 90 && PUDS.length < 46; i++) {
+    const rd = r() < 0.6 ? 'E' : 'M', s = -78 + r() * 156, sd = r() < 0.5 ? 1 : -1, off = r() < 0.6 ? 1.0 + r() * 0.35 : r() < 0.5 ? 2.35 + r() * 0.3 : r() * 0.7, rad = 0.3 + r() * 0.4, d = slot(rd, s, sd, off).dir;
+    if (PUDS.some(q => angDist(q.d, d) < 1.6) || Math.abs(roadDist(d) - ROAD_W) < rad + 0.05) continue; const p1 = r() * 6, p2 = r() * 6;
+    PUDS.push({ d, r: rad, t: -9 }); sphereDisc(d, rad, 3, 16, 0.014, a => 0.8 + 0.18 * Math.sin(a * 2 + p1) + 0.12 * Math.sin(a * 3 + p2), out);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(out.n, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(out.e, 1));
+  PUDDLE = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms: PUD_U, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    vertexShader: 'attribute float aE; varying float vE,vF; varying vec3 vW,vN; void main(){ vE=aE; vW=position; vN=normal; vec4 mv=modelViewMatrix*vec4(position,1.0); vF=-mv.z; gl_Position=projectionMatrix*mv; }',
+    fragmentShader: `uniform vec3 uTop,uHor,uSun,uSunC,uFogC; uniform float uTime,uA,uFogN,uFogF; varying float vE,vF; varying vec3 vW,vN;
+      void main(){ vec3 up=normalize(vN), V=normalize(vW-cameraPosition); vec3 q=vW*9.0;
+        vec3 w=vec3(sin(q.x+uTime*5.0)+sin(q.y*1.7-uTime*6.1), sin(q.y+uTime*4.3)+sin(q.z*1.6+uTime*5.7), sin(q.z-uTime*4.9)+sin(q.x*1.8+uTime*6.7))*0.035;
+        vec3 N=normalize(up+w), Rv=reflect(V,N); float h=dot(Rv,up), fr=pow(1.0-clamp(-dot(V,N),0.0,1.0),2.0);
+        vec3 c=mix(uHor,uTop,smoothstep(0.0,0.75,h))*0.92+uSunC*pow(max(dot(Rv,uSun),0.0),60.0)*0.7;
+        float a=uA*smoothstep(0.0,0.16,vE)*mix(0.5,0.92,fr); gl_FragColor=vec4(mix(c,uFogC,smoothstep(uFogN,uFogF,vF)),a); }`,
+  })); PUDDLE.renderOrder = 1; PUDDLE.visible = false; scene.add(PUDDLE);
+  RIPPLE = new THREE.InstancedMesh(new THREE.RingGeometry(0.82, 1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe8f2f8, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }), 40); RIPPLE.frustumCulled = false; RIPPLE.visible = false; RIPPLE.userData = [...Array(40)].map(() => ({ t: Math.random(), d: new V3(0, 0, 1), s: 0.2 })); scene.add(RIPPLE);
+  const N = 60, dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3).fill(0), 3)); DROPS = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xdcebf4, size: 0.075, transparent: true, opacity: 0.9, depthWrite: false })); DROPS.frustumCulled = false; DROPS.userData = { i: 0, p: [...Array(N)].map(() => ({ p: new V3(), v: new V3(), l: 0 })) }; scene.add(DROPS);
+}
+function splash(dir, n = 10, pw = 1, along = null) {
+  const U = DROPS.userData, f = tangentize(new V3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5), dir);
+  for (let k = 0; k < n; k++) { const q = U.p[U.i = (U.i + 1) % U.p.length], t = f.clone().applyAxisAngle(dir, Math.random() * 6.28); q.p.copy(dir).multiplyScalar(R + groundH(dir) + 0.04); q.v.copy(t).multiplyScalar((0.6 + Math.random()) * pw).addScaledVector(dir, (1.2 + Math.random() * 1.6) * pw); if (along) q.v.addScaledVector(along, 0.8 * pw); q.l = 0.7; }
+}
+/* ---------- 路上的紙屑和落葉：車經過、人跑過、起風時會飛 ---------- */
+function buildLitter() {
+  const r = mulberry32(77), N = 34, m = LITTER = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.27, 1, 1), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), N); m.frustumCulled = false; m.userData = []; const c = new THREE.Color();
+  for (let i = 0; i < N; i++) { const leaf = i % 3 === 0, d = slot(r() < 0.5 ? 'E' : 'M', -76 + r() * 152, r() < 0.5 ? 1 : -1, 0.4 + r() * 2.5).dir; m.userData.push({ d, h: 0.015, v: new V3(), vh: 0, a: r() * 6, sp: 0, tilt: 0, s: leaf ? 0.55 : 0.7 + r() * 0.5 }); m.setColorAt(i, c.setHex(leaf ? [0x9a7a3a, 0x7a8f3f, 0xb8892f][i % 9 / 3 | 0] : [0xf4efe0, 0xe9e0c4, 0xf6d9dc][i % 3])); }
+  scene.add(m);
+}
+const _lm = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _ls = new V3(), _lp = new V3();
+function updateLitter(dt, wet) {
+  const gust = !wet && Math.random() < dt * 0.12, w = SEASON && S.day ? SEASON.weather[Math.min(S.day, DAYS)] : 'sun', storm = w === 'storm' || w === 'typhoon';
+  LITTER.userData.forEach((o, i) => {
+    const near = angDist(o.d, PL.dir) < 26; if (near && !wet || storm) {
+      for (const c of CARS) if (c.sp > 3 && c.pos && o.h < 0.3) { const d = angDist(c.pos, o.d); if (d < 1.9 + c.len / 3) { const s = tangentize(o.d.clone().sub(c.pos), o.d); o.v.addScaledVector(c.fw, c.sp * dt * 7).addScaledVector(isFinite(s.x) ? s : c.fw, c.sp * dt * 3); o.vh = Math.max(o.vh, 1 + Math.random() * 1.3); o.sp = 5 + Math.random() * 6; } }
+      if (PL.speed > 6 && o.h < 0.1 && angDist(PL.dir, o.d) < 0.7) { o.v.addScaledVector(PL.fwd, 1.2); o.vh = 0.9; o.sp = 5; }
+      if ((gust || storm && Math.random() < dt * 0.8) && o.h < 0.05) { o.v.addScaledVector(tangentize(new V3(1, 0.3, 0.2), o.d), 0.8 + Math.random() * 1.4); o.vh = 0.5 + Math.random() * 0.8; o.sp = 4; }
+    }
+    if (o.vh || o.h > 0.02 || o.v.lengthSq() > 1e-4) {
+      o.vh -= 2.4 * dt; if (o.vh < -0.55) o.vh = -0.55; o.h += o.vh * dt; const l = o.v.length(); if (l > 5) o.v.multiplyScalar(5 / l); const nd = o.d.clone().addScaledVector(o.v, dt / R).normalize(); if (roadDist(nd) < 4.2) o.d.copy(nd); else o.v.multiplyScalar(-0.3); tangentize(_lp.copy(o.v), o.d);
+      o.v.copy(_lp.multiplyScalar(o.v.length())); if (o.h <= 0.015) { o.h = 0.015; o.vh = 0; o.v.multiplyScalar(Math.exp(-dt * 7)); o.sp *= Math.exp(-dt * 9); if (l < 0.05) o.v.set(0, 0, 0); } else o.v.multiplyScalar(Math.exp(-dt * 0.9)); o.a += o.sp * dt; o.tilt = o.h > 0.03 ? o.tilt + o.sp * dt * 0.7 : 0;
+    }
+    const f = tangentize(Math.abs(o.d.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), o.d).applyAxisAngle(o.d, o.a), rt = new V3().crossVectors(o.d, f); _lm.makeBasis(rt, f, o.d); _lq.setFromRotationMatrix(_lm); if (o.tilt) _lq.multiply(_bq.setFromAxisAngle(_b1.set(1, 0.4, 0).normalize(), o.tilt));
+    _lm.compose(_lp.copy(o.d).multiplyScalar(R + groundH(o.d) + o.h), _lq, _ls.setScalar(near ? o.s : 0)); LITTER.setMatrixAt(i, _lm);
+  }); LITTER.instanceMatrix.needsUpdate = true; LITTER.visible = GAME.mode !== 'interior';
+}
+
+/* ---------- 雨傘 ---------- */
+function mkUmb(col, col2) {
+  const gb = new GB(), g = new THREE.Group(); gb.cyl(0.014, 0.014, 1.15, 0x4a4a4a, 0, 0.42, 0, 6); gb.cyl(0.02, 0.02, 0.12, 0x6b4a3a, 0, -0.12, 0, 6);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, b = (k + 1) / 8 * Math.PI * 2, G = new THREE.BufferGeometry(), v = [0, 1.06, 0, Math.sin(a) * 0.72, 0.78, Math.cos(a) * 0.72, Math.sin(b) * 0.72, 0.78, Math.cos(b) * 0.72]; G.setAttribute('position', new THREE.Float32BufferAttribute([...v, v[0], v[1] - 0.02, v[2], v[6], v[7] - 0.02, v[8], v[3], v[4] - 0.02, v[5]], 3)); G.computeVertexNormals(); gb.push(G, k % 2 ? col : col2, new THREE.Matrix4()); }
+  const m = new THREE.Mesh(gb.geometry(), TOON_VC); m.castShadow = true; g.add(m); g.position.set(0.24, 0.62, 0.3); g.rotation.x = -0.12; return g;
+}
+const UMB_COL = [[0x2b2622, 0x3a3430], [0x2b3a55, 0x34486b], [0xc8402f, 0xf4efe4], [0x2b7f86, 0x359aa2], [0x6b4a7a, 0x7d5a8e]];
+function umbrella(ch, on, i = 0) { if (on && !ch.umbG) { ch.umbG = mkUmb(...UMB_COL[i % UMB_COL.length]); ch.body.add(ch.umbG); } if (ch.umbG) ch.umbG.visible = on; ch.umb = on; }
+
+/* ---------- 路人的反應：看你一眼、被撞會踉蹌、下雨撐傘 ---------- */
+const OUCH = ['唉唷！', '走路看路啦！', '趕什麼啦，少年仔！', '欸欸欸，小心！'];
+function npcReact(n, d, dt) {
+  if (d < 4.2 && (n.sit || !n.facing)) { const t = tangentize(PL.dir.clone().sub(n.dir), n.dir), y = Math.atan2(t.dot(_b1.crossVectors(n.dir, n.fwd)), t.dot(n.fwd)); n.ch.lookYaw = Math.abs(y) < 1.9 ? clamp(y, -1.05, 1.05) : null; } else n.ch.lookYaw = null;
+  if (n.shyT > 0) n.shyT -= dt;
+  if (n.walk) umbrella(n.ch, rainy() && !underRoof(n.dir), n.idx);
+  if (d < 0.86 && PL.speed > 5.6 && !GAME.busy && !(n.ouT > GAME.t) && tangentize(n.dir.clone().sub(PL.dir), PL.dir).dot(PL.fwd) > 0.45) {
+    n.ouT = GAME.t + 4; n.ch.stag = 0.6; n.shyT = 3; PL.speed *= 0.25; PL.ch.stag = 0.35; bump(`撞到${n.name}了！`, 1.1); if (n.role !== 'crowd') pedSay = { t: 2.6, n, txt: OUCH[Math.random() * OUCH.length | 0] };
+  }
+}
+/* ---------- 每一幀 ---------- */
+function buildStreetLife() {
+  buildPuddles(); buildLitter(); const out = { p: [], e: [], n: [] }; for (const d of LAMPS) sphereDisc(d, 2.5, 4, 18, 0.03, null, out);
+  const g = new THREE.BufferGeometry(), c = new Float32Array(out.p.length); out.e.forEach((e, i) => { c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = e * e * (3 - 2 * e); }); g.setAttribute('position', new THREE.Float32BufferAttribute(out.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); POOL_MAT.side = THREE.DoubleSide;
+  POOLS = new THREE.Mesh(g, POOL_MAT); POOLS.renderOrder = 2; scene.add(POOLS);
+}
+let streetDay = null, footT = 0, rainN = null, splT = -9;
+function updateStreetLife(dt) {
+  const gnd = GAME.mode === 'ground', wet = GAME.started && !!SEASON && rainy(), h = TIME.min / 60, night = GAME.mode === 'title' ? 0 : 1 - smooth(-0.05, 0.22, Math.sin(Math.PI * (h - 5.8) / 13)), dim = Math.max(night, wet ? 0.35 : 0);
+  if (GAME.started) { const k = `${S.seed}-${S.season}-${S.day}`; if (k !== streetDay) { newStreetDay(); streetDay = k; } updateCargo(dt); }
+  POOL_MAT.opacity = night * 0.72; POOLS.visible = gnd && night > 0.02; BEAM_MAT.opacity = dim * 0.6; HEAD_MAT.color.setHex(dim > 0.2 ? 0xfff6d8 : 0xd9d2b8);
+  for (const c of CARS) { const t = c.g.userData.tail; if (!t) continue; const br = c.lastSp != null && c.sp < c.lastSp - 0.01 || c.sp < 0.3; c.lastSp = c.sp; for (const m of t.children) m.material = br ? TAIL_ON : TAIL_OFF; }
+  // 地面濕度：慢慢變深、變乾
+  GAME.wet = lerp(GAME.wet || 0, wet ? 1 : 0, 1 - Math.exp(-dt * 1.5)); const w = GAME.wet; for (const m of ROAD_MATS.asphalt) m.color.setScalar(1 - 0.36 * w); for (const m of ROAD_MATS.brick) m.color.setRGB(1 - 0.26 * w, 1 - 0.27 * w, 1 - 0.24 * w);
+  PUDDLE.visible = w > 0.03 && GAME.mode !== 'interior'; PUD_U.uA.value = w; RIPPLE.visible = wet && gnd;
+  if (RIPPLE.visible) RIPPLE.userData.forEach((o, i) => { o.t += dt * 1.9; if (o.t >= 1) { o.t = Math.random() * 0.2; const p = PUDS.length && Math.random() < 0.45 ? PUDS[Math.random() * PUDS.length | 0] : null, a = Math.random() * 6.28, q = p && angDist(p.d, PL.dir) < 9 ? [p.d, p.r * 0.6 * Math.random()] : [PL.dir, 0.6 + Math.random() * 6.5], f = PL.camF.clone().applyAxisAngle(PL.dir, a); o.d = q[0].clone().addScaledVector(f, q[1] / R).normalize(); o.s = underRoof(o.d) ? 0 : 0.1 + Math.random() * 0.14; } _lq.setFromUnitVectors(_b1.set(0, 1, 0), o.d); _lm.compose(_lp.copy(o.d).multiplyScalar(R + groundH(o.d) + 0.022), _lq, _ls.setScalar(Math.max(0.001, o.s * o.t * (o.t > 0.8 ? (1 - o.t) * 5 : 1)))); RIPPLE.setMatrixAt(i, _lm); }), RIPPLE.instanceMatrix.needsUpdate = true;
+  const da = DROPS.geometry.attributes.position; DROPS.userData.p.forEach((q, i) => { if (q.l > 0) { q.l -= dt; q.v.addScaledVector(_b1.copy(q.p).normalize(), -9 * dt); q.p.addScaledVector(q.v, dt); da.setXYZ(i, q.p.x, q.p.y, q.p.z); } else da.setXYZ(i, 0, 0, 0); }); da.needsUpdate = true;
+  if (gnd && w > 0.5) for (const p of PUDS) {
+    if (angDist(p.d, PL.dir) < p.r + 0.1 && PL.speed > 1.2 && GAME.t - p.t > 0.32) { p.t = GAME.t; splash(PL.dir, 7, 0.55 + PL.speed * 0.05); sfx('splash'); }
+    if (angDist(p.d, PL.dir) > 20) continue;
+    for (const c of CARS) if (c.sp > 2.5 && c.pos && GAME.t - p.t > 0.4) { const l = carLocal(c, p.d); if (l && Math.abs(l.along) < c.len / 2 && Math.abs(l.lat) < c.hw + p.r * 0.7) { p.t = GAME.t; splash(p.d, 16, 1.25, c.fw); if (angDist(p.d, PL.dir) < 2.1 && GAME.t - splT > 8) { splT = GAME.t; sfx('splash'); PL.ch.stag = 0.4; hurt('rain', 14, '被車濺了一身水！'); } } }
+  }
+  if (GAME.started) umbrella(PL.ch, wet && gnd && !(CARRY && !CARRY.hand) && !underRoof(PL.dir), 1);
+  updateLitter(dt, w > 0.5); streetSound(dt, wet, gnd);
+}
+function newStreetDay() {
+  for (const n of NPCS) if (n.gift) { n.gift.remove(); n.gift = null; }
+  for (const b of PR.list.slice()) if (!b.held) b.reset();   // 隔天店家都收拾好了
+}
+// 腳步聲、雨聲（音效打開時才有）
+function streetSound(dt, wet, gnd) {
+  if (!AU.ctx) return; const on = wet && S.sfx && GAME.mode !== 'title' && !GAME.paused;
+  if (on && !rainN) { const s = AU.ctx.createBufferSource(), f = AU.ctx.createBiquadFilter(), g = AU.ctx.createGain(); s.buffer = AU.noise; s.loop = true; f.type = 'highpass'; f.frequency.value = 900; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(AU.sfx); s.start(); rainN = { g, f }; }
+  if (rainN) rainN.g.gain.setTargetAtTime(on ? (gnd ? underRoof(PL.dir) ? 0.09 : 0.16 : 0.03) : 0, AU.ctx.currentTime, 0.4);
+  if (gnd && PL.speed > 1.2 && S.sfx) { footT -= dt * (0.9 + PL.speed * 0.36); if (footT < 0) { footT = 1; const t = AU.ctx.currentTime; noiseHit(t, 0.05, wet ? 1500 : roadDist(PL.dir) < ROAD_W ? 420 : 640, 0.13 + loadKg() * 0.01, wet ? 'bandpass' : 'lowpass'); } }
 }
 /* ---------- 聲音 ---------- */
 const AU = { ctx: null };
@@ -4228,7 +4770,7 @@ function bgmTick() {
 function updatePrompt() {
   const p = $('prompt');
   if (!NEAR || (GAME.mode !== 'ground' && GAME.mode !== 'interior') || GAME.busy) { if (!p.classList.contains('hide')) p.classList.add('hide'); return; }
-  const t = NEAR.verb || `和${NEAR.name}說話`; if ($('promptT').textContent !== t) $('promptT').textContent = t;
+  const e = errandState() === 1 && errandToday(), t = NEAR.verb || (e && NEAR.id === e.to ? `把${e.item}交給${NEAR.name}` : `和${NEAR.name}說話`); if ($('promptT').textContent !== t) $('promptT').textContent = t;
   p.querySelector('kbd').classList.toggle('hide', IS_TOUCH); p.classList.remove('hide');
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 64 : 54; camera.updateProjectionMatrix(); }
@@ -4245,14 +4787,14 @@ function loop() {
     if (PHASE() === 'pre' && TIME.min >= 480 && GAME.jkDay !== `${S.season}-${S.day}`) { GAME.jkDay = `${S.season}-${S.day}`; toast(`08:00 日韓開盤：日經 ${pct(SEASON.jp[S.day])}・韓股 ${pct(SEASON.kr[S.day])}`); sfx('tick'); renderTrade(); }
     updateGoals(dt); updateRain(dt); updateCerts(dt); updateStreet(dt); drawMini(dt); countSteps(dt);
     GAME.boardT = (GAME.boardT || 0) - dt; if (GAME.boardT < 0) { GAME.boardT = 5; drawBoard(); }
-    if (GAME.mode === 'interior') interiorUpdate(dt); else { movePlayer(dt); placeChar(PL.ch, PL.dir, PL.fwd, 0); PL.ch.speed = PL.speed / 5; PL.ch.update(dt, GAME.t); }
+    if (GAME.mode === 'interior') interiorUpdate(dt); else { movePlayer(dt); streetPhysics(dt); PL.h = lerp(PL.h || 0, groundH(PL.dir), 1 - Math.exp(-dt * 16)); placeChar(PL.ch, PL.dir, PL.fwd, PL.h); PL.ch.speed = PL.speed / 5; PL.ch.update(dt, GAME.t); }
     updateNPCs(dt); NEAR = GAME.mode === 'interior' ? interiorNear() : findNear(); updatePrompt(); updateTicker(); updateMarquee(dt);
     const tHide = !IS_TOUCH || GAME.busy || (GAME.mode !== 'ground' && GAME.mode !== 'interior'); if (tHide !== GAME.tHide) { GAME.tHide = tHide; $('touch').classList.toggle('hide', tHide); }
     $('marquee').classList.toggle('hide', PHASE() !== 'open'); $('hint').classList.toggle('hide', PHASE() === 'open' || GAME.mode !== 'ground');
     hudT -= dt; if (hudT < 0) { hudT = 0.5; refreshHUD(); }
   }
-  updateCars(dt, GAME.started ? PL.dir : new V3(0, 1, 0)); updateCityFx(dt); updateDoorFrames();
-  updateCamera(dt); updateLighting(); DLG.tick(dt);
+  updateCars(dt, GAME.started ? PL.dir : new V3(0, 1, 0)); updateCityFx(dt); updateStreetLife(dt); updateDoorFrames();
+  updateCamera(dt); shakeCamera(dt); updateLighting(); DLG.tick(dt);
   sky.position.copy(camera.position);
   if (!POWER || (GAME.frame = (GAME.frame || 0) + 1) % 2) renderer.render(scene, camera);
   updateLabels();
@@ -4325,7 +4867,7 @@ async function boot() {
     buildCity(); buildCars(); buildNPCs(); NPCS.forEach(n => n.ch.root.visible = false);
     PL.ch = new Character(LOOKS.me); scene.add(PL.ch.root); drawPortrait($('pp'), LOOKS.me);
     setPlayerAt(slot('E', 4, 1, 2.3).dir); placeChar(PL.ch, PL.dir, PL.fwd, 0);
-    applyPower(); bindInput(); drawBoard(); buildRain(); buildCerts(); buildMini(); buildMore(); ensureLifeModal(); buildDoorFrames();
+    applyPower(); bindInput(); drawBoard(); buildRain(); buildCerts(); buildMini(); buildMore(); ensureLifeModal(); buildDoorFrames(); buildProps(); buildStreetLife();
     for (const id of ['chNet', 'chCash']) { $(id).style.cursor = 'pointer'; $(id).title = '點一下看資產配置'; $(id).onclick = () => { if (GAME.started && !GAME.busy) openLife('alloc'); }; }
     $('loadTxt').classList.add('hide'); $('titleBtns').classList.remove('hide'); if (hasSave()) $('bCont').classList.remove('hide');
     $('bStart').onclick = openNewGame; $('bCont').onclick = () => startGame(true); $('bLoad').onclick = () => openSaves();

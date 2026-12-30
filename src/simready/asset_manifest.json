@@ -1,0 +1,468 @@
+{
+ "schema": "game-props/1",
+ "source": "https://huggingface.co/datasets/nvidia/simready-assets",
+ "revision": "c87614185fef57102b9c9dc1d44b5fa7a2a5d844",
+ "license": "CC-BY-4.0",
+ "note": "official_mass_kg 是 NVIDIA 依密度乘實心體積算出來的值，中空物件會偏重；game_mass_kg 是遊戲實際使用的重量",
+ "assets": {
+  "box": {
+   "source_id": "box_cardboard_a01",
+   "name_zh": "紙箱",
+   "qcode": "Q1395006",
+   "official_mass_kg": 0.9999663233757019,
+   "official_extents_m": "(0.6994351, 0.5211518, 0.5099271)",
+   "materials": [
+    {
+     "name": "opaque__cardboard__unique_box_cardboard_a",
+     "density": 689,
+     "static_friction": 0.7,
+     "dynamic_friction": 0.7,
+     "restitution": 0.4
+    }
+   ],
+   "triangles_source": 554,
+   "triangles_baked": 60,
+   "bake_error": 0.0072,
+   "used_as": [
+    {
+     "game_id": "box",
+     "scale": 0.86,
+     "game_mass_kg": 1.0,
+     "mass_source": "nvidia"
+    },
+    {
+     "game_id": "boxS",
+     "scale": 0.62,
+     "game_mass_kg": 0.6,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "can": {
+   "source_id": "food_beverage_can_b01",
+   "name_zh": "汽水空罐",
+   "qcode": "Q1121690",
+   "official_mass_kg": 0.03470444306731224,
+   "official_extents_m": "(0.06717624, 0.06717447, 0.09157941)",
+   "materials": [
+    {
+     "name": "m_opaque__metal__can_b01",
+     "density": 2700,
+     "static_friction": 0.61,
+     "dynamic_friction": 0.47,
+     "restitution": 0.1
+    }
+   ],
+   "triangles_source": 8742,
+   "triangles_baked": 219,
+   "bake_error": 0.0116,
+   "used_as": [
+    {
+     "game_id": "can",
+     "scale": 2.0,
+     "game_mass_kg": 0.05,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "bento": {
+   "source_id": "dishware_container_takeAway_a01",
+   "name_zh": "便當",
+   "qcode": "Q987767",
+   "official_mass_kg": 0.13658767938613892,
+   "official_extents_m": "(0.2140539, 0.21244435, 0.0823814)",
+   "materials": [
+    {
+     "name": "m_opaque__cardboard__akeAway_container_a01",
+     "density": 689,
+     "static_friction": 0.7,
+     "dynamic_friction": 0.7,
+     "restitution": 0.4
+    }
+   ],
+   "triangles_source": 45336,
+   "triangles_baked": 238,
+   "bake_error": 0.0419,
+   "used_as": [
+    {
+     "game_id": "bento",
+     "scale": 1.35,
+     "game_mass_kg": 0.7,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "cone": {
+   "source_id": "construction_trafficCone_18inch_a01",
+   "name_zh": "三角錐",
+   "qcode": "Q694547",
+   "official_mass_kg": 1.5884065628051758,
+   "official_extents_m": "(0.25678983, 0.25678983, 0.456698)",
+   "materials": [
+    {
+     "name": "opaque__plastic__trafficCone_18inch_a01",
+     "density": 950,
+     "static_friction": 0.4,
+     "dynamic_friction": 0.4,
+     "restitution": 0.4
+    },
+    {
+     "name": "opaque__rubber__trafficCone_18inch_a01",
+     "density": 1200,
+     "static_friction": 0.8,
+     "dynamic_friction": 0.8,
+     "restitution": 0.8
+    },
+    {
+     "name": "opaque__vinyl__trafficCone_18inch_a01",
+     "density": 1400,
+     "static_friction": 0.4,
+     "dynamic_friction": 0.4,
+     "restitution": 0.3
+    }
+   ],
+   "triangles_source": 16788,
+   "triangles_baked": 219,
+   "bake_error": 0.0104,
+   "used_as": [
+    {
+     "game_id": "cone",
+     "scale": 1.25,
+     "game_mass_kg": 1.59,
+     "mass_source": "nvidia"
+    }
+   ]
+  },
+  "wood": {
+   "source_id": "storage_crate_wooden_a01",
+   "name_zh": "木箱",
+   "qcode": "Q605384",
+   "official_mass_kg": 7.133523941040039,
+   "official_extents_m": "(0.2773432, 0.37184614, 0.19239043)",
+   "materials": [
+    {
+     "name": "m_opaque__metal__storage_crate_wooden_a01",
+     "density": 7850,
+     "static_friction": 0.3,
+     "dynamic_friction": 0.3,
+     "restitution": 0.1
+    },
+    {
+     "name": "m_opaque__wood__storage_crate_wooden_a01",
+     "density": 700,
+     "static_friction": 0.5,
+     "dynamic_friction": 0.5,
+     "restitution": 0.4
+    }
+   ],
+   "triangles_source": 12348,
+   "triangles_baked": 420,
+   "bake_error": 0.0024,
+   "used_as": [
+    {
+     "game_id": "wood",
+     "scale": 1.35,
+     "game_mass_kg": 3.0,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "crate": {
+   "source_id": "storage_crate_plasticRed_a01",
+   "name_zh": "塑膠籃",
+   "qcode": "Q605384",
+   "official_mass_kg": 2.8053107261657715,
+   "official_extents_m": "(0.40175614, 0.6014501, 0.22689205)",
+   "materials": [
+    {
+     "name": "m_opaque__plastic__crateRed_a01",
+     "density": 950,
+     "static_friction": 0.4,
+     "dynamic_friction": 0.4,
+     "restitution": 0.4
+    }
+   ],
+   "triangles_source": 43934,
+   "triangles_baked": 514,
+   "bake_error": 0.0181,
+   "used_as": [
+    {
+     "game_id": "crate",
+     "scale": 0.95,
+     "game_mass_kg": 2.81,
+     "mass_source": "nvidia"
+    },
+    {
+     "game_id": "veg",
+     "scale": 0.95,
+     "game_mass_kg": 6.0,
+     "mass_source": "estimated"
+    },
+    {
+     "game_id": "bottles",
+     "scale": 0.95,
+     "game_mass_kg": 9.0,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "stool": {
+   "source_id": "furniture_stool_woodenOld_b01",
+   "name_zh": "木板凳",
+   "qcode": "Q33163",
+   "official_mass_kg": 7.969809055328369,
+   "official_extents_m": "(0.5528399, 0.5528462, 0.63681114)",
+   "materials": [
+    {
+     "name": "m_opaque__wood__stool_wooden_old_b01",
+     "density": 700,
+     "static_friction": 0.5,
+     "dynamic_friction": 0.5,
+     "restitution": 0.4
+    }
+   ],
+   "triangles_source": 35966,
+   "triangles_baked": 420,
+   "bake_error": 0.0046,
+   "used_as": [
+    {
+     "game_id": "stool",
+     "scale": 0.72,
+     "game_mass_kg": 3.5,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "bench": {
+   "source_id": "furniture_bench_woodenSmall_a01",
+   "name_zh": "小木椅",
+   "qcode": "Q33163",
+   "official_mass_kg": 7.004142761230469,
+   "official_extents_m": "(0.30379862, 0.5038023, 0.2817628)",
+   "materials": [
+    {
+     "name": "m_opaque__wood__bench_wooden_small_a01",
+     "density": 700,
+     "static_friction": 0.5,
+     "dynamic_friction": 0.5,
+     "restitution": 0.4
+    }
+   ],
+   "triangles_source": 49870,
+   "triangles_baked": 259,
+   "bake_error": 0.0055,
+   "used_as": [
+    {
+     "game_id": "bench",
+     "scale": 1.12,
+     "game_mass_kg": 4.0,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "bucket": {
+   "source_id": "cleaning_bucket_utilityBlueAged_a01",
+   "name_zh": "藍色水桶",
+   "qcode": "Q47107",
+   "official_mass_kg": 3.1707826107740402,
+   "official_extents_m": "(0.40022218, 0.3760112, 0.41986537)",
+   "materials": [
+    {
+     "name": "m_opaque__plastic__bucket_utility_blue_aged_a01",
+     "density": 950,
+     "static_friction": 0.4,
+     "dynamic_friction": 0.4,
+     "restitution": 0.4
+    },
+    {
+     "name": "m_opaque__metal__bucket_utility_blue_aged_a01",
+     "density": 7850,
+     "static_friction": 0.3,
+     "dynamic_friction": 0.3,
+     "restitution": 0.1
+    }
+   ],
+   "triangles_source": 33960,
+   "triangles_baked": 420,
+   "bake_error": 0.0177,
+   "used_as": [
+    {
+     "game_id": "bucket",
+     "scale": 1.0,
+     "game_mass_kg": 1.6,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "oranges": {
+   "source_id": "misc_box_oranges_a01",
+   "name_zh": "水果紙箱",
+   "qcode": "Q1395006",
+   "official_mass_kg": 0.4918946921825409,
+   "official_extents_m": "(0.33025908, 0.5124222, 0.21825305)",
+   "materials": [
+    {
+     "name": "m_opaque__cardboard__boxOranges_a01",
+     "density": 689,
+     "static_friction": 0.7,
+     "dynamic_friction": 0.7,
+     "restitution": 0.4
+    }
+   ],
+   "triangles_source": 49934,
+   "triangles_baked": 376,
+   "bake_error": 0.012,
+   "used_as": [
+    {
+     "game_id": "oranges",
+     "scale": 1.12,
+     "game_mass_kg": 8.0,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "rice": {
+   "source_id": "grocery_rice_packaged_b01",
+   "name_zh": "一袋米",
+   "qcode": "Q5090",
+   "official_mass_kg": 5.0,
+   "official_extents_m": "(0.2411715, 0.44375038, 0.5913368)",
+   "materials": [
+    {
+     "name": "m_opaque__plastic__grocery_rice_packaged_b01",
+     "density": 950,
+     "static_friction": 0.4,
+     "dynamic_friction": 0.4,
+     "restitution": 0.4
+    }
+   ],
+   "triangles_source": 33198,
+   "triangles_baked": 380,
+   "bake_error": 0.0095,
+   "used_as": [
+    {
+     "game_id": "rice",
+     "scale": 0.86,
+     "game_mass_kg": 5.0,
+     "mass_source": "nvidia"
+    }
+   ]
+  },
+  "kaoliang": {
+   "source_id": "grocery_kaoliang_bottled_a01",
+   "name_zh": "高粱酒",
+   "qcode": "Q56139",
+   "official_mass_kg": 1.4895110130310059,
+   "official_extents_m": "(0.07245459, 0.074108586, 0.30040202)",
+   "materials": [
+    {
+     "name": "m_opaque__metal__liquor_kaoliang_bottled_a01",
+     "density": 2700,
+     "static_friction": 0.61,
+     "dynamic_friction": 0.47,
+     "restitution": 0.1
+    },
+    {
+     "name": "m_opaque__paper__liquor_kaoliang_bottled_a01",
+     "density": 900,
+     "static_friction": 0.5,
+     "dynamic_friction": 0.45,
+     "restitution": 0.12
+    },
+    {
+     "name": "m_trans__glass__liquor_kaoliang_bottled_a01",
+     "density": 2500,
+     "static_friction": 0.4,
+     "dynamic_friction": 0.4,
+     "restitution": 0.05
+    }
+   ],
+   "triangles_source": 52848,
+   "triangles_baked": 314,
+   "bake_error": 0.0095,
+   "used_as": [
+    {
+     "game_id": "kaoliang",
+     "scale": 1.35,
+     "game_mass_kg": 1.49,
+     "mass_source": "nvidia"
+    }
+   ]
+  },
+  "slipper": {
+   "source_id": "misc_slipper_blueLeft_a01",
+   "name_zh": "藍白拖",
+   "qcode": "Q876824",
+   "official_mass_kg": 1.2367963790893555,
+   "official_extents_m": "(0.26343194, 0.10430238, 0.06913606)",
+   "materials": [
+    {
+     "name": "m_opaque__rubber__miscSlipperBlueLeft_a01",
+     "density": 1200,
+     "static_friction": 0.8,
+     "dynamic_friction": 0.8,
+     "restitution": 0.8
+    }
+   ],
+   "triangles_source": 60043,
+   "triangles_baked": 398,
+   "bake_error": 0.0146,
+   "used_as": [
+    {
+     "game_id": "slipper",
+     "scale": 1.35,
+     "game_mass_kg": 0.25,
+     "mass_source": "estimated"
+    }
+   ]
+  },
+  "thermos": {
+   "source_id": "dishware_thermos_taiwaneseOld_a01",
+   "name_zh": "熱水瓶",
+   "qcode": "Q23664",
+   "official_mass_kg": 0.5438786875456572,
+   "official_extents_m": "(0.14297816, 0.15681246, 0.3130782)",
+   "materials": [
+    {
+     "name": "m_opaque__plastic__thermos_taiwanese_old_a01",
+     "density": 950,
+     "static_friction": 0.4,
+     "dynamic_friction": 0.4,
+     "restitution": 0.4
+    },
+    {
+     "name": "m_opaque__metal__thermos_taiwanese_old_a01",
+     "density": 7850,
+     "static_friction": 0.3,
+     "dynamic_friction": 0.3,
+     "restitution": 0.1
+    },
+    {
+     "name": "m_opaque__paper__thermos_taiwanese_old_a01",
+     "density": 900,
+     "static_friction": 0.5,
+     "dynamic_friction": 0.45,
+     "restitution": 0.12
+    },
+    {
+     "name": "m_opaque__wood__thermos_taiwanese_old_a01",
+     "density": 700,
+     "static_friction": 0.5,
+     "dynamic_friction": 0.5,
+     "restitution": 0.4
+    }
+   ],
+   "triangles_source": 167342,
+   "triangles_baked": 620,
+   "bake_error": 0.0089,
+   "used_as": [
+    {
+     "game_id": "thermos",
+     "scale": 1.3,
+     "game_mass_kg": 1.8,
+     "mass_source": "estimated"
+    }
+   ]
+  }
+ }
+}
